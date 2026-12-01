@@ -1260,6 +1260,8 @@ const H0 = location.hash.slice(1);
 if (TABS.includes(H0)) S.tab = H0;
 else if (TABS.includes(P0)) S.tab = P0;
 if (PATHS && TABS.includes(H0)) addr(false);  // an old #rates link: show /rates instead
+// an old link the head script already moved to /rates still has the site root's title
+if (PATHS && D.titles && D.titles[S.tab]) document.title = D.titles[S.tab];
 // #standings opens the standings, #present the projector board (press F11 for full screen)
 // once results are posted, both open the results instead
 if (T && (H0 === 'standings' || H0 === 'present')) { S.tab = 'tournament'; S.tsub = RES ? 'results' : 'standings'; S.present = !RES && H0 === 'present'; }
