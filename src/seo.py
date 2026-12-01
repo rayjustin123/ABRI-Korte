@@ -1,10 +1,11 @@
-"""Search engine pieces shared by both pages: structured data (JSON-LD), the sitemap and Google Analytics.
+"""Search engine and tracking pieces shared by both pages: structured data (JSON-LD), the sitemap and the tags.
 
 The booking page (src/build.py) and the home page (src/home/build_home.py) both put business() in their head,
 plus event() while a tournament is coming up, so Google can show the court and the tournament.
 write_sitemap() rewrites sitemap.xml at the site root with today's date whenever a page is rebuilt.
 robots.txt at the site root is a plain file that points crawlers to the sitemap.
-analytics() is the Google Analytics tag; only the live-site builds put it in the head.
+analytics(page) is Google Tag Manager, Google Analytics and the tracker in src/track.js; gtm_noscript() goes right
+after <body>. Only the live-site builds include them, so previews and copies send nothing.
 """
 import datetime as dt
 import json
@@ -24,14 +25,30 @@ ADDRESS = {
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 # Google Analytics: account "Abri Korte", property "abrikorte.com", web stream https://abrikorte.com
 GA_ID = "G-QF5734CMTE"
+# Google Tag Manager: account "Abri Korte", web container "abrikorte.com". It loads Microsoft Clarity
+# (tag "Microsoft Clarity", project "Abri Korte", id zm8t6j0ra3). Google Analytics stays in the page code, so the
+# container must not get a Google tag for GA_ID too, or every visit would count twice.
+GTM_ID = "GTM-5FH7TFZ2"
+CLARITY_ID = "zm8t6j0ra3"
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def analytics():
-    """The Google Analytics tag (gtag.js). Enhanced measurement in the stream also counts taps on the
-    Messenger links as outbound clicks, so Book on Messenger shows up without extra code."""
-    return ('<script async src="https://www.googletagmanager.com/gtag/js?id=%s"></script>\n'
-            "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
-            "gtag('js',new Date());gtag('config','%s');</script>" % (GA_ID, GA_ID))
+def analytics(page):
+    """Tag Manager, then Google Analytics (gtag.js) and the tracker (src/track.js), for the <head>.
+    page names the page in every event ("booking" or "home")."""
+    track = open(os.path.join(HERE, "track.js"), encoding="utf-8").read()
+    return ("<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});"
+            "var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;"
+            "j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);"
+            "})(window,document,'script','dataLayer','%s');</script>\n" % GTM_ID
+            + '<script async src="https://www.googletagmanager.com/gtag/js?id=%s"></script>\n' % GA_ID
+            + "<script>window.AK={ga:'%s',page:'%s'};\n%s</script>" % (GA_ID, page, track.strip()))
+
+
+def gtm_noscript():
+    """Tag Manager's fallback for browsers without JavaScript, right after <body>."""
+    return ('<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=%s" height="0" width="0" '
+            'style="display:none;visibility:hidden"></iframe></noscript>' % GTM_ID)
 
 
 def business():

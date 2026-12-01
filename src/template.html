@@ -1375,7 +1375,7 @@ function vPanel() {
   if (S.sent) {
     return '<div class="pscroll"><div class="panel-in"><div class="grab" aria-hidden="true"></div><div class="ph"><div class="done"><span class="ok">' + I.check + '</span><div><h2>Almost done</h2><p>Send the message in Messenger to book it.</p></div></div><button type="button" class="x" data-act="close" aria-label="Close">' + I.x + '</button></div>'
       + '<p style="font-size:14px;color:var(--ink-2)">' + (S.copied === true ? 'We copied your booking details. If Messenger opens with an empty message, paste them in and send.' : 'Copy your booking details below, then paste them in Messenger and send.') + ' Your slot is held once we reply to confirm.</p>'
-      + '<div class="msg" id="msgbox">' + esc(messageText()) + '</div>'
+      + '<div class="msg" id="msgbox" data-clarity-mask="true">' + esc(messageText()) + '</div>'
       + '<button type="button" class="ghost" data-act="copy">Copy booking details</button>'
       + '<a class="cta" href="' + esc(messengerUrl()) + '" target="_blank" rel="noopener" data-act="open-msgr">' + I.chat + 'Open Messenger again</a>'
       + '<button type="button" class="ghost" data-act="reset">Book another time</button></div></div>';
@@ -1411,7 +1411,7 @@ function vPanel() {
     + nudge
     + '<div class="field"><span class="flabel">Sport</span><div class="seg" role="group" aria-label="Sport"><button type="button" data-act="sport" data-v="Pickleball" class="' + (S.sport === 'Pickleball' ? 'on' : '') + '" aria-pressed="' + (S.sport === 'Pickleball') + '">Pickleball</button><button type="button" data-act="sport" data-v="Badminton" class="' + (S.sport === 'Badminton' ? 'on' : '') + '" aria-pressed="' + (S.sport === 'Badminton') + '">Badminton</button></div></div>'
     + '<div class="field"><span class="flabel">Rentals</span>' + rentals + '</div>'
-    + '<div class="field"><label for="name">Your name</label><input class="txt" id="name" data-bind="name" autocomplete="name" placeholder="So we can find your booking" value="' + esc(S.name) + '"></div>'
+    + '<div class="field"><label for="name">Your name</label><input class="txt" id="name" data-bind="name" data-clarity-mask="true" autocomplete="name" placeholder="So we can find your booking" value="' + esc(S.name) + '"></div>'
     + '<div class="field"><span class="flabel">Price</span><div class="bill" id="bill">' + lines.map(l => '<div class="l' + (l[2] ? ' ' + l[2] : '') + '"><span>' + l[0] + '</span><span class="num">' + l[1] + '</span></div>').join('') + '</div></div>'
     + '<p class="fine">We reply on Messenger to confirm. Pay in cash at the court or by GCash.</p></div></div>'
     + '<div class="pfoot"><div class="pfoot-in"><div class="sum"><span>' + esc(hrsTxt(h * 60)) + (q.free ? ', ' + q.free + ' free' : '') + '</span><b class="num" id="total">' + peso(q.total) + '</b></div>'
@@ -1439,7 +1439,8 @@ function vInfo() {
   return '<div class="page"><h1 class="lh">' + lockH('Court info') + '</h1>'
     + '<div class="box"><h2>Abri Korte</h2><p>' + esc(D.address) + '</p><p>Covered court for pickleball and badminton, open 24 hours.</p><div class="links"><a class="ghost" href="' + esc(D.maps) + '" target="_blank" rel="noopener">Open in Google Maps</a><a class="ghost" href="' + esc(D.fb) + '" target="_blank" rel="noopener">Our Facebook page</a><a class="ghost" href="' + esc(D.home || 'home/') + '">About Abri Korte</a></div></div>'
     + '<div class="quietbox"><b>Quiet hours, 10 PM to 5 AM</b><span>Please keep voices and music low. Our neighbors are sleeping.</span></div>'
-    + '<div class="box"><h2>House rules</h2><ol class="rules">' + D.rules.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></div></div>';
+    + '<div class="box"><h2>House rules</h2><ol class="rules">' + D.rules.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></div>'
+    + '<p class="fine" style="text-align:left">This site uses Google Analytics and Microsoft Clarity, with cookies, to count visits and see how the pages are used, including the day and time you pick. Your name is never sent to them. It reaches us only in the message you send on Messenger.</p></div>';
 }
 
 function tabbar() {
@@ -1516,6 +1517,26 @@ function copyMsg() {
 }
 function selectMsg() { setTimeout(() => { const box = document.getElementById('msgbox'); if (!box) return; const r = document.createRange(); r.selectNodeContents(box); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }, 60); }
 
+/* ---------- tracking: the booking funnel, through window.akTrack (src/track.js, live site only) ----------
+   select_day, select_time, select_length, add_rental, select_sport, then generate_lead on Book on Messenger, with the
+   slot and the price. The name box is never sent: only whether it was filled in. */
+const track = (n, p) => { try { if (typeof window.akTrack === 'function') window.akTrack(n, p || {}); } catch (e) { /* never break the page */ } };
+const tabName = () => S.tab === 'tournament' ? 'tournament:' + S.tsub : S.tab;
+function slotOf() {
+  const p = S.pick; if (!p) return {};
+  const dn = Math.floor(p.s / DAY), q = quote(p.s, S.hours, S.sport, S.paddles, S.balls);
+  return { booking_date: isoOf(dn), weekday: WD3[dow(dn)], start_time: tshort(p.s), rate_band: isDayHour(p.s) ? 'day' : 'night',
+    days_ahead: dn - TODAY, hours: S.hours, sport: S.sport, paddles: S.paddles, balls: S.balls, free_hours: q.free, value: q.total, currency: 'PHP' };
+}
+let namedOnce = false;
+
+// tracking, before the handler below changes anything: what was open when the panel closed
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'close') track('booking_close', Object.assign(slotOf(), { stage: S.sent ? 'sent' : S.pick ? 'details' : 'none' }));
+  if (act === 'reset') track('booking_restart', slotOf());
+}, true);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act;
@@ -1557,11 +1578,31 @@ document.addEventListener('click', e => {
   if (act === 'close') { close(); return; }
   if (act === 'theme') { const n = isDark() ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', n); try { localStorage.setItem('abri-theme', n); } catch (err) { /* ignore */ } themeColor(); schedule(); return; }
 });
+// tracking, after the handler above: the state it just set
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'tab' || act === 'tsub') track('tab_view', { tab: tabName(), method: 'tap' });
+  else if (act === 'day' || act === 'today') track('select_day', { booking_date: isoOf(S.day), weekday: WD3[dow(S.day)], days_ahead: S.day - TODAY, open_hours: openHoursLeft(S.day), method: act });
+  else if (act === 'week') track('change_week', { week: S.week, method: 'arrow' });
+  else if (act === 'pick') track('select_time', slotOf());
+  else if (act === 'len' || act === 'hours' || (act === 'step' && el.dataset.k === 'hours')) track('select_length', Object.assign(slotOf(), { method: act === 'hours' ? 'add_hour' : act }));
+  else if (act === 'step') track('add_rental', Object.assign(slotOf(), { item: el.dataset.k, quantity: S[el.dataset.k] }));
+  else if (act === 'racquets') track('add_rental', Object.assign(slotOf(), { item: 'racquets', quantity: S.racquets ? 1 : 0 }));
+  else if (act === 'sport') track('select_sport', slotOf());
+  else if (act === 'send') track('generate_lead', Object.assign(slotOf(), { lead_type: 'booking', has_name: S.name.trim() ? 'yes' : 'no' }));
+  else if (act === 'copy') track('booking_copy', slotOf());
+  else if (act === 'open-msgr') track('messenger_reopen', slotOf());
+  else if (act === 'late') track('late_night_toggle', { state: S.late ? 'open' : 'closed' });
+  else if (act === 'reg') track('generate_lead', { lead_type: 'tournament', category: el.dataset.cat });
+  else if (act === 'present') track('tab_view', { tab: 'tournament:present', method: 'tap' });
+});
 const isScore = el => !!el && !!el.classList && el.classList.contains('si');
 document.addEventListener('input', e => {
   const el = e.target;
   if (isScore(el)) { setScore(el); return; }
   if (el.dataset.bind !== 'name') return;
+  if (!namedOnce) { namedOnce = true; track('name_field', { state: 'typed' }); }  // never the name itself
   S.name = el.value.slice(0, 60);
   try { localStorage.setItem('ak-name', S.name); } catch (err) { /* storage unavailable */ }
   const cta = document.getElementById('cta'); if (cta) cta.href = messengerUrl();
@@ -1597,8 +1638,8 @@ window.addEventListener('storage', e => {
 });
 window.addEventListener('hashchange', () => {
   const t = location.hash.slice(1);
-  if (T && (t === 'standings' || t === 'present')) { S.tab = 'tournament'; S.tsub = RES ? 'results' : 'standings'; S.pick = null; if (t === 'present' && !RES) S.present = true; schedule(); return; }
-  if (TABS.includes(t) && t !== S.tab) { S.tab = t; S.pick = null; schedule(); }
+  if (T && (t === 'standings' || t === 'present')) { S.tab = 'tournament'; S.tsub = RES ? 'results' : 'standings'; S.pick = null; if (t === 'present' && !RES) S.present = true; schedule(); track('tab_view', { tab: tabName(), method: 'link' }); return; }
+  if (TABS.includes(t) && t !== S.tab) { S.tab = t; S.pick = null; schedule(); track('tab_view', { tab: tabName(), method: 'link' }); }
 });
 window.addEventListener('resize', () => schedule());
 
@@ -1610,12 +1651,13 @@ document.addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
   if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
   const w = Math.max(0, Math.min(WEEKS - 1, S.week + (dx < 0 ? 1 : -1)));
-  if (w !== S.week) { S.week = w; S.day = Math.max(W0 + 7 * w, TODAY); S.pick = null; schedule(); }
+  if (w !== S.week) { S.week = w; S.day = Math.max(W0 + 7 * w, TODAY); S.pick = null; schedule(); track('change_week', { week: w, method: 'swipe' }); }
 }, { passive: true });
 
 /* the schedule rolls forward on its own: re-check the clock every minute */
 setInterval(() => { if (!S.pick && !isScore(document.activeElement)) schedule(); }, 60000);
 render();
 if (S.present) wake();
+track('tab_view', { tab: S.present ? 'tournament:present' : tabName(), method: 'load' });
 })();
 </script>

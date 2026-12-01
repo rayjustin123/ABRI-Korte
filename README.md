@@ -56,6 +56,23 @@ python3 src/home/build_home.py --site-out home
 
 4. Commit and push. Vercel or GitHub Pages redeploys on its own.
 
+## Tracking
+
+Both pages are tracked with three tools in RJ's own accounts:
+
+- **Google Analytics** (property "abrikorte.com", `G-QF5734CMTE`): visits, where people come from, Google searches (Search Console is linked) and every event below. Custom definitions make the event details show in reports and Explorations.
+- **Google Tag Manager** (`GTM-5FH7TFZ2`): loads Clarity, and gets every event in its dataLayer as `ak_<name>`, so new tags can be tried there without touching the pages. Analytics stays in the page code, so Tag Manager must never get a Google tag for the same ID.
+- **Microsoft Clarity** (`zm8t6j0ra3`): heatmaps and session recordings. The name box and the message preview are masked.
+
+The tracker is `src/track.js`, added by `src/seo.py` to the live-site builds only. It sends:
+
+- `ui_click` for every tap on a link, button or switch: its text, section and link type (Messenger, Facebook, Instagram, Maps, internal or external). The Messenger message is never sent.
+- `generate_lead` for Book on Messenger (with the day, start time, hours, rentals and price), Register and Plan an event, and `contact` for the footer Messenger link.
+- Each step of booking: `select_day`, `change_week`, `select_time`, `select_length`, `add_rental`, `select_sport`, `late_night_toggle`, `booking_copy`, `messenger_reopen`, `booking_close` and `booking_restart`. `name_field` only says a name was typed, never the name.
+- `tab_view`, `section_view`, `scroll_depth`, `theme_change`, `text_copy`, `exception` (script errors) and `web_vital` (page speed: LCP, FCP, CLS, INP and TTFB).
+
+Open the site once with `?internal` at the end of the address (https://abrikorte.com/?internal) on your own phone and laptop to mark them as staff, and `?internal=0` to undo it. `?debug` shows that tab's events live in Analytics, Admin, DebugView. The Court Info tab and the home page footer tell visitors the site uses Google Analytics and Microsoft Clarity with cookies.
+
 ## Tools and notes for Claude
 
 `tools/` has the page tests, the point-cloud player maker and the Reel and post renderers (see `tools/README.md`). `CLAUDE.md` is the working guide Claude reads first: where things live, the standing rules, the brand and the usual routines.

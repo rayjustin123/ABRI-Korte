@@ -159,7 +159,7 @@ def page(site, photo, depth):
     head = "\n".join([
         '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
-        seo.analytics(),
+        seo.analytics('home'),
         '<title>Abri Korte | Pickleball and badminton court in Consolacion, Cebu</title>',
         '<meta name="description" content="%s">' % html.escape(DESC_AFTER if res else DESC, quote=True),
         '<meta name="theme-color" content="#016FA8">',
@@ -176,7 +176,7 @@ def page(site, photo, depth):
         '<meta name="twitter:card" content="summary_large_image">',
         seo.jsonld(tourney()),
         '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>',
-        fonts + style + '</head>', '<body>'])
+        fonts + style + '</head>', '<body>', seo.gtm_noscript()])
     return head + "\n" + body + "\n" + tail + "</body>\n</html>\n"
 
 
