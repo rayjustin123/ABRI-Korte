@@ -71,7 +71,7 @@ The tracker is `src/track.js`, added by `src/seo.py` to the live-site builds onl
 - Each step of booking: `select_day`, `change_week`, `select_time`, `select_length`, `add_rental`, `select_sport`, `late_night_toggle`, `booking_copy`, `messenger_reopen`, `booking_close` and `booking_restart`. `name_field` only says a name was typed, never the name.
 - `tab_view`, `section_view`, `scroll_depth`, `theme_change`, `text_copy`, `exception` (script errors) and `web_vital` (page speed: LCP, FCP, CLS, INP and TTFB).
 
-Open the site once with `?internal` at the end of the address (https://abrikorte.com/?internal) on your own phone and laptop to mark them as staff, and `?internal=0` to undo it. `?debug` shows that tab's tracker events live in Analytics, Admin, DebugView; Tag Assistant (tagassistant.google.com) shows everything, page views included. The Court Info tab and the home page footer tell visitors the site uses Google Analytics and Microsoft Clarity with cookies.
+Open the site once with `?internal` at the end of the address (https://abrikorte.com/?internal) on your own phone and laptop to mark them as staff, and `?internal=0` to undo it. Marked visits don't show in Analytics Realtime; watch them with `?debug` in DebugView instead. `?debug` shows that tab's tracker events live in Analytics, Admin, DebugView; Tag Assistant (tagassistant.google.com) shows everything, page views included. The Court Info tab and the home page footer tell visitors the site uses Google Analytics and Microsoft Clarity with cookies.
 
 ## Tools and notes for Claude
 
