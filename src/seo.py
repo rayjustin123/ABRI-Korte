@@ -13,7 +13,7 @@ import os
 
 SITE = "https://abrikorte.com/"
 NAME = "Abri Korte"
-PAGES = ["", "home/"]  # paths under SITE that belong in the sitemap
+PAGES = ["", "tournament", "rates", "info", "home/"]  # paths under SITE that belong in the sitemap (/book is the same page as /)
 MANILA = dt.timezone(dt.timedelta(hours=8))
 ADDRESS = {
     "@type": "PostalAddress",
@@ -95,14 +95,14 @@ def event(tourney, end_minutes=17 * 60):
         "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
         "location": {"@type": "SportsActivityLocation", "@id": SITE + "#court", "name": NAME, "address": ADDRESS},
         "image": [SITE + "og.png"],
-        "url": SITE + "#tournament",
+        "url": SITE + "tournament",
         "organizer": {"@type": "Organization", "name": NAME, "url": SITE},
     }
     if cfg.get("blurb"):
         ev["description"] = cfg["blurb"]
     if fees:
         offer = {"@type": "Offer", "price": str(min(fees)), "priceCurrency": "PHP",
-                 "availability": "https://schema.org/InStock", "url": SITE + "#tournament"}
+                 "availability": "https://schema.org/InStock", "url": SITE + "tournament"}
         if cfg.get("regDeadline"):
             offer["validThrough"] = cfg["regDeadline"] + "T23:59:00+08:00"
         ev["offers"] = offer

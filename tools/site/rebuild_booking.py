@@ -1,4 +1,5 @@
-"""Rebuild the booking page (index.html) from src/template.html, keeping the schedule data already in it.
+"""Rebuild the booking page (index.html and the tab pages in tabs/) from src/template.html, keeping the schedule data
+already in index.html.
 
   python3 tools/site/rebuild_booking.py [--tourney]
 Use it after changing the template, rates or rules only, so the page keeps its "updated" time and booked slots.
@@ -25,12 +26,10 @@ def main():
         # the tournament's days on the schedule follow the new config; booked slots (two numbers each) stay as they are
         data["booked"] = sorted([b for b in data["booked"] if len(b) < 3] + build.event_blocks(data["tourney"]),
                                 key=lambda b: b[0])
-    out = build.standalone(build.fragment(data), "https://abrikorte.com/", data.get("tourney"))
-    assert "—" not in out, "em dash in page"
-    open(p, "w", encoding="utf-8").write(out)
-    build.seo.write_sitemap(ROOT)
+    pages = build.write_site(ROOT, data, "https://abrikorte.com/")  # index.html, tabs/*.html and the sitemap
     t = data.get("tourney") or {}
-    print("index.html", len(out), "bytes; schedule updated", data.get("updatedLabel"),
+    print("index.html", len(pages["index.html"]), "bytes, plus", ", ".join(k for k in pages if k != "index.html"),
+          "; schedule updated", data.get("updatedLabel"),
           "; tournament updated", t.get("updatedLabel"), "; register by", (t.get("config") or {}).get("regDeadline"))
 
 

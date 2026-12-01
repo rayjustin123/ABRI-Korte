@@ -59,10 +59,10 @@ def photo_jpeg():
 def links(site):
     root = "../" if site else SITE
     return {
-        "BOOK": root + "#book",
-        "TOUR": root + "#tournament",
-        "RATES": root + "#rates",
-        "INFO": root + "#info",
+        "BOOK": root + "book",
+        "TOUR": root + "tournament",
+        "RATES": root + "rates",
+        "INFO": root + "info",
         "MSG": MSGR,
         "MSG_EVENT": MSGR + "?text=" + urllib.parse.quote(EVENT_TEXT),
         "MSG_REG": MSGR + "?text=" + urllib.parse.quote(REG_TEXT),

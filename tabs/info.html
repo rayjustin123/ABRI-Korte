@@ -1,0 +1,1927 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>(function(){try{var h=location.hash.slice(1),q=location.search;if(location.pathname!=='/')return;if(/^(book|tournament|rates|info)$/.test(h))history.replaceState(null,'','/'+h+q);else if(/^(standings|present)$/.test(h))history.replaceState(null,'','/tournament'+q+'#'+h);}catch(e){}})();</script>
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5FH7TFZ2');</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-QF5734CMTE&amp;l=gaLayer"></script>
+<script>window.AK={ga:'G-QF5734CMTE',page:'booking'};
+/* Site tracking for abrikorte.com. src/seo.py puts this in the head of the live-site builds only, after
+   window.AK = {ga: <Measurement ID>, page: 'booking' | 'home'}.
+
+   akTrack(name, params) sends one event to three places:
+   - Google Analytics 4, through gtag on its own queue, gaLayer (property "abrikorte.com")
+   - Google Tag Manager, as dataLayer event "ak_<name>" with the params under "ak" (for triggers you build there)
+   - Microsoft Clarity, which the Tag Manager container loads: a custom event for the key moments, so recordings
+     can be filtered by them
+
+   On its own it records every tap on a button, link or switch (ui_click), scroll depth, the home page sections people
+   reach, Messenger taps marked with data-lead, theme changes, script errors and Core Web Vitals. The booking page
+   adds its own funnel events (src/template.html). Nothing typed into the page is ever read or sent.
+
+   ?internal in the address marks this browser's visits as internal traffic (traffic_type=internal), and so does
+   scorer mode; ?internal=0 undoes it. ?debug shows this tab's tracker events in Analytics DebugView and logs them
+   to the console; ?debug=0 stops it. Page views and Analytics' own events reach DebugView only through Tag Assistant. */
+(() => {
+  'use strict';
+  const w = window, d = document, AK = w.AK || {}, dl = w.dataLayer = w.dataLayer || [];
+  // gtag gets its own queue (gtag.js is loaded with &l=gaLayer), so Tag Manager's dataLayer carries only the ak_*
+  // events and Tag Manager never loads a second copy of the Analytics tag for the gtag commands it would see
+  const gl = w.gaLayer = w.gaLayer || [];
+  const gtag = w.gtag = function () { gl.push(arguments); };
+  const store = (s, k, v) => {
+    try {
+      const o = w[s];
+      if (v === undefined) return o.getItem(k);
+      if (v) o.setItem(k, v); else o.removeItem(k);
+    } catch (e) { /* storage blocked */ }
+    return null;
+  };
+  const param = k => { const m = location.search.match(new RegExp('[?&]' + k + '(?:=([^&]*))?(?:&|$)')); return m ? (m[1] === undefined ? '1' : m[1]) : null; };
+  const iv = param('internal'), dv = param('debug');
+  if (iv !== null) store('localStorage', 'ak-internal', iv === '0' ? '' : '1');
+  if (dv !== null) store('sessionStorage', 'ak-debug', dv === '0' ? '' : '1');
+  const internal = store('localStorage', 'ak-internal') === '1' || store('localStorage', 'ak-scorer') === '1';
+  const debug = store('sessionStorage', 'ak-debug') === '1';
+  const theme = () => d.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+
+  /* ---------- Google Analytics ----------
+     The Analytics tag is now a Tag Manager container of its own (GTM-MMDLW34Q): it sends the page view by itself as
+     soon as gtag('js') runs and ignores the parameters of on-page config commands. Only what is set before 'js'
+     reaches that page view, and only fields Analytics knows (traffic_type, user_properties): custom keys and
+     debug_mode in set or config are dropped. So traffic_type and the theme are set first, and page_type and
+     debug_mode ride on every event this tracker sends (base, in track()). */
+  const base = { page_type: AK.page || 'page' };
+  if (debug) base.debug_mode = true;  // only ever true: sending debug_mode false still turns debugging on
+  if (internal) gtag('set', { traffic_type: 'internal' });
+  gtag('set', 'user_properties', { theme: theme() });
+  gtag('js', new Date());
+  gtag('config', AK.ga, base);  // kept as the standard snippet has it, in case the tag goes back to reading it
+
+  /* ---------- Clarity: it arrives through Tag Manager, so early calls wait in a queue ---------- */
+  const cq = [];
+  let tries = 0;
+  const clarity = (...a) => { if (typeof w.clarity === 'function') w.clarity(...a); else if (tries < 60) cq.push(a); };
+  const flush = () => {
+    if (typeof w.clarity === 'function') { cq.splice(0).forEach(a => w.clarity(...a)); return; }
+    if (++tries < 60) setTimeout(flush, 500); else cq.length = 0;
+  };
+  setTimeout(flush, 300);
+  clarity('set', 'page_type', base.page_type);
+  if (internal) clarity('set', 'traffic', 'internal');
+  const CLARITY = { generate_lead: 1, contact: 1, select_time: 1, booking_copy: 1, exception: 1 };
+
+  /* ---------- one event, everywhere ---------- */
+  const clean = p => {
+    const o = {};
+    Object.keys(p || {}).forEach(k => {
+      let v = p[k];
+      if (v === undefined || v === null || v === '') return;
+      if (typeof v === 'string') v = v.slice(0, 100);
+      o[k] = v;
+    });
+    return o;
+  };
+  let marks = {};
+  const track = (name, params) => {
+    const p = clean(params);
+    try { gtag('event', name, Object.assign({}, base, p)); } catch (e) { /* never break the page */ }
+    try { dl.push({ ak: null }); dl.push({ event: 'ak_' + name, ak: p }); } catch (e) { /* ignore */ }
+    if (CLARITY[name]) clarity('event', name);
+    if (name === 'generate_lead') clarity('upgrade', 'lead');
+    if (name === 'tab_view') marks = {};  // each booking page tab gets its own scroll depth
+    if (debug) console.log('[akTrack]', name, p);
+  };
+  w.akTrack = track;
+
+  /* ---------- every tap on a link, button or switch ---------- */
+  const text = el => (el.getAttribute('aria-label') || el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const sectionOf = el => {
+    const s = el.closest('[data-track-section], section[id], footer[id], header, nav, aside, main, footer');
+    return s ? s.getAttribute('data-track-section') || s.id || s.tagName.toLowerCase() : '';
+  };
+  const linkType = u => {
+    const h = u.hostname;
+    if (u.protocol === 'tel:') return 'phone';
+    if (u.protocol === 'mailto:') return 'email';
+    if (/(^|\.)m\.me$|(^|\.)messenger\.com$/.test(h)) return 'messenger';
+    if (/(^|\.)facebook\.com$|(^|\.)fb\.com$/.test(h)) return 'facebook';
+    if (/(^|\.)instagram\.com$/.test(h)) return 'instagram';
+    if (/maps\.app\.goo\.gl$|(^|\.)goo\.gl$/.test(h) || (/google\./.test(h) && /maps/.test(u.pathname + u.search))) return 'maps';
+    return h === location.hostname ? 'internal' : 'external';
+  };
+  d.addEventListener('click', e => {
+    const el = e.target && e.target.closest && e.target.closest('a[href], button, [data-act], [role="button"], summary, input[type="checkbox"], input[type="radio"]');
+    if (!el) return;
+    const p = { el_text: text(el), section: sectionOf(el), act: el.getAttribute('data-act') || '' };
+    if (el.tagName === 'A') {
+      let u = null;
+      try { u = new URL(el.getAttribute('href'), location.href); } catch (err) { /* odd href */ }
+      if (u) {
+        p.link_type = linkType(u);
+        // the address only: Messenger links carry the booking message in ?text=, and that stays out
+        p.link_url = p.link_type === 'internal' ? u.pathname + u.hash : u.protocol === 'tel:' || u.protocol === 'mailto:' ? u.protocol : u.origin + u.pathname;
+      }
+    }
+    track('ui_click', p);
+    const lead = el.closest('[data-lead]');
+    if (lead) {
+      const t = lead.getAttribute('data-lead');
+      if (t === 'contact') track('contact', { method: p.link_type || 'messenger', section: p.section });
+      else track('generate_lead', { lead_type: t, section: p.section });
+    }
+  }, true);
+
+  /* ---------- scroll depth: 25, 50, 75, 90 and 100 percent ---------- */
+  let st = 0;
+  const depth = () => {
+    st = 0;
+    const h = d.documentElement.scrollHeight - w.innerHeight;
+    if (h <= 0) return;
+    const pct = Math.min(100, Math.round(w.scrollY / h * 100));
+    [25, 50, 75, 90, 100].forEach(m => { if (pct >= m && !marks[m]) { marks[m] = 1; track('scroll_depth', { percent: m }); } });
+  };
+  w.addEventListener('scroll', () => { if (!st) st = setTimeout(depth, 300); }, { passive: true });
+
+  /* ---------- the sections people reach (home page) ---------- */
+  const sections = () => {
+    if (!('IntersectionObserver' in w)) return;
+    const seen = {};
+    const io = new IntersectionObserver(es => es.forEach(en => {
+      const id = en.target.id;
+      if (!en.isIntersecting || seen[id]) return;
+      seen[id] = 1; io.unobserve(en.target);
+      track('section_view', { section: id });
+    }), { rootMargin: '0px 0px -45% 0px', threshold: 0 });
+    d.querySelectorAll('section[id], footer[id]').forEach(s => io.observe(s));
+  };
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', sections); else sections();
+
+  /* ---------- light or dark ---------- */
+  let th = theme();
+  new MutationObserver(() => {
+    const t = theme();
+    if (t === th) return;
+    th = t;
+    gtag('set', 'user_properties', { theme: t });
+    track('theme_change', { theme: t });
+  }).observe(d.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* ---------- copying text off the page ---------- */
+  d.addEventListener('copy', () => {
+    const sel = w.getSelection && w.getSelection(), n = sel && sel.anchorNode;
+    const el = n ? (n.nodeType === 1 ? n : n.parentElement) : null;
+    track('text_copy', { section: el ? sectionOf(el) : '' });
+  });
+
+  /* ---------- script errors (at most 5 a page) ---------- */
+  let errs = 0;
+  const fail = (msg, source) => { if (errs++ < 5) track('exception', { description: String(msg || 'error'), fatal: false, source }); };
+  w.addEventListener('error', e => {
+    const t = e.target;
+    if (t && t !== w && t.tagName) { fail('load failed: ' + t.tagName.toLowerCase() + ' ' + String(t.src || t.href || '').split('?')[0], 'resource'); return; }
+    fail(e.message, 'script');
+  }, true);
+  w.addEventListener('unhandledrejection', e => fail(e.reason && (e.reason.message || e.reason), 'promise'));
+
+  /* ---------- Core Web Vitals, sent once when the page is hidden or closed ---------- */
+  const vit = {};
+  const LIMITS = { LCP: [2500, 4000], FCP: [1800, 3000], CLS: [0.1, 0.25], INP: [200, 500], TTFB: [800, 1800] };
+  const rating = (n, v) => v <= LIMITS[n][0] ? 'good' : v <= LIMITS[n][1] ? 'needs-improvement' : 'poor';
+  const observe = (type, cb, more) => {
+    try { new PerformanceObserver(l => l.getEntries().forEach(cb)).observe(Object.assign({ type, buffered: true }, more || {})); } catch (e) { /* not supported */ }
+  };
+  // paints after the page was first hidden (a tab opened in the background) are not load times: leave them out
+  let firstHidden = d.visibilityState === 'hidden' ? 0 : Infinity;
+  d.addEventListener('visibilitychange', () => { if (d.visibilityState === 'hidden') firstHidden = Math.min(firstHidden, performance.now()); }, true);
+  observe('largest-contentful-paint', en => { if (en.startTime < firstHidden) vit.LCP = en.startTime; });
+  observe('paint', en => { if (en.name === 'first-contentful-paint' && en.startTime < firstHidden) vit.FCP = en.startTime; });
+  let win = 0, first = 0, last = 0;
+  observe('layout-shift', en => {
+    if (en.hadRecentInput) return;
+    if (win && en.startTime - last < 1000 && en.startTime - first < 5000) win += en.value; else { win = en.value; first = en.startTime; }
+    last = en.startTime;
+    vit.CLS = Math.max(vit.CLS || 0, win);
+  });
+  observe('event', en => { if (en.interactionId && en.duration > (vit.INP || 0)) vit.INP = en.duration; }, { durationThreshold: 40 });
+  try { const nav = performance.getEntriesByType('navigation')[0]; if (nav && nav.responseStart > 0) vit.TTFB = nav.responseStart; } catch (e) { /* ignore */ }
+  const done = {};  // each metric once, at the first hide after it is known
+  const vitals = () => {
+    Object.keys(vit).forEach(n => {
+      if (done[n]) return;
+      done[n] = 1;
+      const v = vit[n];
+      track('web_vital', { metric_name: n, metric_value: n === 'CLS' ? Math.round(v * 1000) / 1000 : Math.round(v), metric_rating: rating(n, v) });
+    });
+  };
+  d.addEventListener('visibilitychange', () => { if (d.visibilityState === 'hidden') vitals(); });
+  w.addEventListener('pagehide', vitals);
+})();</script>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<meta name="description" content="Directions, house rules and drinks at Abri Korte, 724 Upper Tugbongan, Consolacion, Cebu. Open 24 hours, with quiet hours from 10 PM to 5 AM.">
+<meta name="theme-color" content="#016FA8">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Abri Korte">
+<meta property="og:title" content="Find Abri Korte">
+<meta property="og:description" content="Directions, house rules and drinks at Abri Korte, 724 Upper Tugbongan, Consolacion, Cebu. Open 24 hours, with quiet hours from 10 PM to 5 AM.">
+<meta property="og:image" content="https://abrikorte.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://abrikorte.com/info">
+<link rel="canonical" href="https://abrikorte.com/info">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SportsActivityLocation","@id":"https://abrikorte.com/#court","name":"Abri Korte","description":"One covered pickleball and badminton court in Upper Tugbongan, Consolacion, Cebu. Open 24 hours. See open times and rates, then book on Messenger.","url":"https://abrikorte.com/","image":"https://abrikorte.com/og.png","logo":"https://abrikorte.com/icon-512.png","address":{"@type":"PostalAddress","streetAddress":"724 Upper Tugbongan","addressLocality":"Consolacion","addressRegion":"Cebu","addressCountry":"PH"},"hasMap":"https://www.google.com/maps/search/?api=1&query=724+Upper+Tugbongan+Consolacion+Cebu","openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"00:00","closes":"23:59"}],"priceRange":"₱200 to ₱400 per hour","currenciesAccepted":"PHP","sameAs":["https://www.facebook.com/ABRIKorteCebu","https://www.instagram.com/abri.korte/"]}</script>
+<title>Abri Korte | Court Info, House Rules and Directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Poppins:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600&text=%E2%82%B1&display=swap">
+<style>
+/* Layout: phone-first schedule column with a bottom tab bar; tapping an open hour slides a booking sheet up.
+   From 960px the booking sheet docks as a sticky right column and the tabs move into the top bar.
+   Headings are set in Poppins like the ABRI KORTE logo: a heavier word, then a lighter, wider-spaced one. */
+:root{
+  --bg:#F5F0EA;--surface:#FFFFFF;--sunk:#EFE8DE;--ink:#1B242D;--ink-2:#4B5865;--ink-3:#5F6C79;--line:#E2D9CD;
+  --azure:#028FD6;--azure-soft:#DDEFFA;--azure-ink:#005E92;
+  --dusk-soft:#E4E8F0;--dusk-ink:#22374F;
+  --gold:#F2B233;--gold-soft:#FBEFD2;--gold-ink:#7A5200;
+  --clay:#AA442D;--clay-soft:#F4E2DC;--clay-ink:#8C3523;
+  --pill:#0170AD;--pill-ink:#FFFFFF;--tag:#FFFFFF;
+  --cta:#1B242D;--cta-ink:#F5F0EA;
+  --band:#016FA8;--band-ink:#FFFFFF;--band-ink-2:rgba(255,255,255,.9);--band-chip:rgba(255,255,255,.14);--band-line:rgba(255,255,255,.34);--band-on:#FFFFFF;--band-on-ink:#1B242D;
+  --shade:rgba(27,36,45,.45);
+  --shadow:0 1px 2px rgba(27,36,45,.06),0 12px 32px rgba(27,36,45,.10);
+  --font:"Barlow","Noto Sans","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --font-brand:"Poppins","Noto Sans","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --font-cond:"Barlow Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+}
+:root[data-theme="dark"]{
+  --bg:#0B1117;--surface:#121C25;--sunk:#18242F;--ink:#EFEAE2;--ink-2:#A9B6C1;--ink-3:#8796A3;--line:#24333F;
+  --azure:#4CB8F3;--azure-soft:#0E2E45;--azure-ink:#9AD6F8;
+  --dusk-soft:#1C2540;--dusk-ink:#B9C4E8;
+  --gold:#F2B233;--gold-soft:#3A2E12;--gold-ink:#F7CB6E;
+  --clay:#D56A51;--clay-soft:#3B1F18;--clay-ink:#F3AA95;
+  --pill:#DDEB3F;--pill-ink:#10161C;--tag:#0B1117;
+  --cta:#DDEB3F;--cta-ink:#10161C;
+  --band:#08131D;--band-ink:#EFEAE2;--band-ink-2:#A9B6C1;--band-chip:#121C25;--band-line:#24333F;--band-on:#DDEB3F;--band-on-ink:#10161C;
+  --shade:rgba(0,0,0,.6);
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 32px rgba(0,0,0,.4);
+  color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font:400 15px/1.5 var(--font);font-size-adjust:.53;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--band)}
+html.lock,html.lock body{overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-appearance:none;appearance:none}
+:focus-visible{outline:2px solid var(--azure);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+svg{display:block}
+
+.app{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(100px + env(safe-area-inset-bottom,0px))}
+.layout{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);margin-top:24px}
+.main{min-width:0;display:flex;flex-direction:column;gap:18px}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px;background:var(--band);color:var(--band-ink);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+a.brand{text-decoration:none;color:inherit;border-radius:12px}
+.chipmark{width:38px;height:38px;border-radius:10px;background:#F5F0EA;display:grid;place-items:center;flex:none;box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.mark{width:27px;height:27px;flex:none}
+.brand b{display:block;font:500 13px/1.25 var(--font-brand);letter-spacing:.3em}
+.brand>div{min-width:0}
+.brand>div>span{display:block;font-size:11px;color:var(--band-ink-2);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toptabs{display:none;gap:4px;background:var(--band-chip);border:1px solid var(--band-line);border-radius:999px;padding:4px}
+.toptabs a{border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500;color:var(--band-ink-2);text-decoration:none;white-space:nowrap}
+.toptabs a:hover{color:var(--band-ink)}
+.toptabs a.on{background:var(--band-on);color:var(--band-on-ink)}
+.topacts{display:flex;align-items:center;gap:8px;flex:none}
+.themebtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--band-line);background:var(--band-chip);color:var(--band-ink);display:grid;place-items:center;flex:none}
+.themebtn svg{width:19px;height:19px}
+.themebtn .moon,:root[data-theme="dark"] .themebtn .sun{display:none}
+:root[data-theme="dark"] .themebtn .moon{display:block}
+
+/* schedule header */
+.hero{display:flex;flex-direction:column;gap:10px}
+.lh{font:500 clamp(30px,8.4vw,46px)/1.05 var(--font-brand);font-size-adjust:none;text-transform:uppercase;letter-spacing:.05em;text-wrap:balance}
+.lh .lt{font-weight:300;letter-spacing:.16em}
+.promo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.chip{display:inline-flex;align-items:center;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.chip.gold{background:var(--gold-soft);color:var(--gold-ink)}
+
+.weekbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding-block:8px 10px;margin-inline:-4px;padding-inline:4px}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.weeknav b{font-size:14px;font-weight:600}
+.wk{display:flex;align-items:center;gap:10px;min-width:0}
+.todaychip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--ink)}
+.arrow{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink)}
+.arrow:disabled{opacity:.35;cursor:default}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;touch-action:pan-y}
+.d{border:0;background:transparent;border-radius:16px;padding:8px 0 9px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink)}
+.d .dw{font-size:12px;color:var(--ink-3);font-weight:500}
+.d .dd{font-size:18px;font-weight:600;line-height:1.2}
+.d .load{width:22px;height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:3px}
+.d .load i{display:block;height:100%;background:var(--azure);border-radius:4px}
+.d.today .dd{color:var(--azure-ink)}
+.d.sel{background:var(--pill);color:var(--pill-ink)}
+.d.sel .dw,.d.sel .dd{color:var(--pill-ink)}
+.d.sel .load{background:rgba(127,127,127,.35)}
+.d.sel .load i{background:var(--pill-ink)}
+.d:disabled{opacity:.35;cursor:default}
+
+.dayhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.dayhead h2{font:500 17px/1.3 var(--font-brand)}
+.dayhead span{font-size:13px;color:var(--ink-3)}
+
+/* how to book, in three steps */
+.how{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;padding:0;margin:0;font-size:14px;color:var(--ink-2)}
+.how li{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.how b{width:22px;height:22px;border-radius:50%;background:var(--pill);color:var(--pill-ink);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+
+/* the day, hour by hour: one button per hour you can start at */
+.bands{display:flex;flex-direction:column;gap:22px}
+.band{display:flex;flex-direction:column;gap:10px}
+.bh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bt{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.bt .ic{width:20px;height:20px}
+.rt{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.br{font-size:13px;color:var(--ink-3);white-space:nowrap}
+.hrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hr{min-height:54px;border:1px solid transparent;border-radius:14px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;line-height:1.2;min-width:0}
+.hr b{font-size:15px;font-weight:600;white-space:nowrap}
+.hr span{font-size:11px;font-weight:500}
+.hr.day{background:var(--azure-soft);color:var(--azure-ink)}
+.hr.night{background:var(--dusk-soft);color:var(--dusk-ink)}
+@media (hover:hover){button.hr:hover{border-color:currentColor}}
+.hr.taken{background:var(--sunk);color:var(--ink-3);border-color:var(--line);background-image:repeating-linear-gradient(135deg,transparent 0 7px,rgba(127,127,127,.1) 7px 14px)}
+.hr.taken b{font-weight:500}
+.hr.inr{box-shadow:inset 0 0 0 2px var(--pill)}
+.hr.on{background:var(--pill);border-color:var(--pill);color:var(--pill-ink)}
+.evt{grid-column:1/-1;border:0;border-radius:16px;padding:13px 15px 14px;background:var(--gold-soft);color:var(--gold-ink);text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.evt b{font-size:16px;font-weight:600;color:var(--ink)}
+.evt span:last-child{font-size:13px}
+.qn{font-size:12px;color:var(--ink-3)}
+.lateb{width:100%;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;text-align:left;color:var(--ink)}
+.lateb .ic{width:20px;height:20px;color:var(--dusk-ink);flex:none}
+.lt1{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;font-weight:600;font-size:15px;line-height:1.3}
+.lt1 small{font-size:12px;font-weight:400;color:var(--ink-3)}
+.lt2{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--ink-2);flex:none}
+.lt2 svg{transition:transform .2s ease}
+.band.late.open .lt2 svg{transform:rotate(180deg)}
+@media (min-width:560px){.hrs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* day list */
+.list{display:flex;flex-direction:column;gap:10px}
+.slot{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:start}
+.when{padding-top:13px;display:flex;flex-direction:column}
+.when b{font-size:14px;font-weight:600;white-space:nowrap}
+.when span{font-size:12px;color:var(--ink-3)}
+.card{width:100%;text-align:left;border:1px solid transparent;border-radius:20px;padding:13px 15px 14px;display:flex;flex-direction:column;gap:3px;min-width:0;position:relative}
+button.card{transition:transform .15s ease,border-color .15s ease}
+button.card:active{transform:scale(.985)}
+.card.day{background:var(--azure-soft);color:var(--azure-ink)}
+.card.night{background:var(--dusk-soft);color:var(--dusk-ink)}
+.card.event{background:var(--gold-soft);color:var(--gold-ink)}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--tag);color:inherit;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.card .ic{width:22px;height:22px;flex:none;opacity:.9}
+.card-title{font-size:16px;font-weight:600;color:var(--ink)}
+.card-sub{font-size:13px;color:inherit}
+.foot{font-size:12px;color:var(--ink-3);padding-top:4px}
+
+/* booking panel: bottom sheet on phones, docked column on desktop */
+.shade{position:fixed;inset:0;background:var(--shade);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s ease}
+.shade.on{opacity:1;pointer-events:auto}
+.panel{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--surface);border-radius:26px 26px 0 0;box-shadow:var(--shadow);max-height:90vh;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.pscroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px max(18px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+.panel.has-foot .pscroll{padding-bottom:18px}
+.pfoot{flex:none;border-top:1px solid var(--line);background:var(--surface);padding:12px max(18px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+.pfoot-in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:14px}
+.pfoot .sum{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;line-height:1.25}
+.pfoot .sum span{font-size:12px;color:var(--ink-3)}
+.pfoot .sum b{font:600 26px/1.1 var(--font-brand);font-size-adjust:none}
+.pfoot .cta{width:auto;flex:none;padding:14px 18px}
+.panel.open{transform:none}
+.panel-in{display:flex;flex-direction:column;gap:16px;max-width:520px;margin:0 auto}
+.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:4px auto 2px}
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ph h2{font:600 20px/1.2 var(--font-brand)}
+.ph p{font-size:13px;color:var(--ink-3);margin-top:2px}
+.x{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--sunk);display:grid;place-items:center;flex:none;color:var(--ink)}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.field>label,.flabel{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.ph p.pt{font-size:16px;font-weight:600;color:var(--ink);margin-top:4px}
+.lens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-top:4px}
+.ln{position:relative;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:9px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.25;min-width:0}
+.ln b{font-size:15px;font-weight:600;white-space:nowrap}
+.ln span{font-size:11px;color:var(--ink-3);white-space:nowrap}
+.ln.on{background:var(--pill);border-color:var(--pill);color:var(--pill-ink)}
+.ln.on span{color:var(--pill-ink);opacity:.85}
+.ln i{position:absolute;top:-8px;right:-3px;background:var(--gold);color:#1B242D;border-radius:999px;padding:1px 6px;font:700 10px/1.4 var(--font);font-size-adjust:none;font-style:normal;white-space:nowrap}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stepper{display:inline-flex;align-items:center;gap:4px;background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:3px}
+.stepper button{width:36px;height:36px;border-radius:50%;border:0;background:var(--surface);font-size:20px;line-height:1;display:grid;place-items:center;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.stepper button:disabled{opacity:.35;cursor:default}
+.stepper output{min-width:70px;text-align:center;font-weight:600;font-size:15px;white-space:nowrap}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;border-radius:11px;padding:9px 8px;font-weight:500;font-size:14px;color:var(--ink-2)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.rent{display:flex;flex-direction:column;gap:10px}
+.rent .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.rent .stepper output{min-width:88px}
+.rent .row span{font-size:14px;min-width:0}
+.rent .row small{display:block;font-size:12px;color:var(--ink-3)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.switch input{width:20px;height:20px;accent-color:var(--azure)}
+.txt{width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:16px}
+.bill{background:var(--sunk);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.bill .l{display:flex;justify-content:space-between;gap:12px}
+.bill .l span:first-child{color:var(--ink-2);min-width:0}
+.bill .l.free span{color:var(--azure-ink)}
+.bill .l.total{border-top:1px solid var(--line);padding-top:8px;margin-top:2px;font-weight:700;font-size:17px}
+.bill .l.total span:first-child{color:var(--ink)}
+.nudge{font-size:13px;background:var(--gold-soft);color:var(--gold-ink);border-radius:12px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nudge button{border:0;background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;flex:none}
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--cta);color:var(--cta-ink);text-decoration:none;border:0;border-radius:999px;padding:15px 20px;font:700 16px/1 var(--font-cond);font-size-adjust:none;letter-spacing:.08em;text-transform:uppercase;width:100%}
+.cta:hover{filter:brightness(1.06)}
+.ghost{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--surface);color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-weight:500;font-size:15px;width:100%}
+.fine{font-size:12px;color:var(--ink-3);text-align:center}
+.msg{white-space:pre-wrap;background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.55;max-height:220px;overflow:auto;user-select:text;-webkit-user-select:text}
+.done{display:flex;align-items:center;gap:12px}
+.done .ok{width:40px;height:40px;border-radius:50%;background:var(--azure-soft);color:var(--azure-ink);display:grid;place-items:center;flex:none}
+.empty{display:none}
+
+/* rates + info */
+.page{display:flex;flex-direction:column;gap:16px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.box h2{font:500 16px/1.3 var(--font-brand)}
+.box p{font-size:14px;color:var(--ink-2)}
+.ratecard{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:14px}
+.ratecard th{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-align:right;padding:0 4px}
+.ratecard th:first-child,.ratecard td:first-child{text-align:left}
+.ratecard td{padding:10px 4px;text-align:right;font:600 24px/1 var(--font-brand);font-size-adjust:none}
+.ratecard td:first-child{font-family:var(--font);font-size-adjust:.53}
+.cta svg{width:20px;height:20px;flex:none}
+.ratecard td:first-child{font-weight:500;font-size:14px}
+.ratecard td small{display:block;font-size:11px;font-weight:400;color:var(--ink-3)}
+.pr{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding-block:8px;border-bottom:1px solid var(--line)}
+.pr:last-child{border-bottom:0;padding-bottom:0}
+.pr span:first-child{color:var(--ink-2)}
+.pr b{font-weight:600}
+.rules{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--ink-2)}
+.rules li::marker{color:var(--ink-3);font-variant-numeric:tabular-nums}
+.quietbox{background:var(--clay-soft);color:var(--clay-ink);border-radius:20px;padding:14px 18px}
+.quietbox b{display:block;font-size:15px;font-weight:600}
+.quietbox span{font-size:13px}
+.links{display:flex;flex-direction:column;gap:8px}
+
+/* tournament */
+.tpage{gap:18px}
+.thero{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font:500 12px/1.3 var(--font-brand);letter-spacing:.2em;text-transform:uppercase;color:var(--gold-ink)}
+.tblurb{font-size:15px;line-height:1.5;color:var(--ink-2);max-width:60ch}
+.thero .treg{max-width:380px;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip.soft{background:var(--surface);border:1px solid var(--line);color:var(--ink-2)}
+.subseg{max-width:440px}
+.seg.three{grid-template-columns:repeat(3,1fr)}
+.hint{font-size:13px;color:var(--ink-3)}
+.dchips{display:flex;gap:8px;flex-wrap:wrap}
+.dchip{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:8px 14px;display:flex;flex-direction:column;align-items:flex-start;color:var(--ink);min-width:124px}
+.dchip b{font-size:14px;font-weight:600}
+.dchip span{font-size:12px;color:var(--ink-3)}
+.dchip.on{background:var(--pill);border-color:var(--pill);color:var(--pill-ink)}
+.dchip.on span{color:var(--pill-ink);opacity:.8}
+.tblock{display:flex;flex-direction:column;gap:10px}
+.thead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.thead h2{font:500 18px/1.3 var(--font-brand)}
+.thead>span{font-size:13px;color:var(--ink-3)}
+.lvl{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.lvl.b{color:var(--azure-ink)}
+.lvl.n{color:var(--clay-ink)}
+.ros{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.rcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.rtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--ink-3)}
+.rcard h3{font:500 19px/1.3 var(--font-brand);margin:0}
+.prz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.prz span{display:block;font-size:11px;letter-spacing:.12em;color:var(--ink-3);font-weight:600}
+.prz b{display:block;font-size:16px;font-weight:600}
+.prz em{display:block;font-style:normal;font-size:12px;color:var(--ink-3)}
+.fill{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink-2)}
+.bar{height:6px;border-radius:6px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--azure);border-radius:6px}
+.rcard.n .bar i{background:var(--clay)}
+.tlist{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px;font-size:14px}
+.tlist li{overflow-wrap:anywhere}
+.tlist li.open{color:var(--ink-3);font-style:italic}
+.tlist.cols{display:block;columns:2;column-gap:28px}
+.tlist.cols li{break-inside:avoid;margin-bottom:3px}
+.emptyt{border:1px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--ink-3)}
+.pools2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.pool{background:var(--sunk);border-radius:14px;padding:10px 12px;min-width:0}
+.pool h4{font:600 12px/1.3 var(--font-brand);letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink);margin:0 0 6px}
+.qual{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.card.game{background:var(--surface);border-color:var(--line);color:var(--ink-3)}
+.card.game.ko{background:var(--gold-soft);border-color:transparent;color:var(--gold-ink)}
+.team{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink)}
+.team span{min-width:0;overflow-wrap:anywhere}
+.team.win{font-weight:600}
+.team.tbd span{color:var(--ink-3);font-style:italic}
+details.games{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:4px 14px}
+details.games summary{cursor:pointer;padding:10px 0;font-weight:600;font-size:14px}
+details.games[open]{padding-bottom:14px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.place{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.place.p1{border-color:var(--gold)}
+.place span{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink)}
+.place b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.place em{font-style:normal;font-size:12px;color:var(--ink-3)}
+.stand{width:100%;border-collapse:collapse;font-size:13px}
+.stand th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);text-align:right;padding:4px}
+.stand th:first-child,.stand td:first-child{text-align:left}
+.stand td{padding:5px 4px;text-align:right;border-top:1px solid var(--line)}
+.stand tr.q td:first-child{font-weight:600}
+@media (min-width:720px){.ros,.qual{grid-template-columns:repeat(2,minmax(0,1fr))}.ros.one,.qual.one{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){.podium{grid-template-columns:minmax(0,1fr)}}
+
+/* results, once the rally is over: the podium with photos (champions first on phones, 2nd 1st 3rd like a podium from
+   720px), the other semifinalist, a thank-you and the day's photos. The photos live in rally/ at the site root. */
+.subseg.two{max-width:300px}
+.res{display:flex;flex-direction:column;gap:16px}
+.podg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pc{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.pc.p1{grid-column:1/-1;border:2px solid var(--gold);box-shadow:var(--shadow)}
+.pc .pph{position:relative;aspect-ratio:4/5;background:var(--sunk)}
+.pc .pph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pc .pbadge{position:absolute;left:10px;top:10px;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 11px 4px;font:700 13px/1.1 var(--font-cond);font-size-adjust:none;letter-spacing:.12em;text-transform:uppercase;background:var(--gold);color:#1B242D;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.pc.p1 .pbadge{background:#DDEB3F;font-size:15px;padding:6px 13px 5px}
+.pc .pbadge svg{width:15px;height:15px}
+.pc .ptxt{padding:12px 14px 14px;display:flex;flex-direction:column;gap:3px}
+.pc .ptxt b{font:500 16px/1.25 var(--font-brand);overflow-wrap:anywhere}
+.pc.p1 .ptxt b{font-size:20px}
+.pc .ptxt span{font-size:13px;color:var(--ink-3)}
+.semi{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:var(--sunk);border-radius:14px;padding:11px 14px;font-size:14px}
+.semi span{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-ink)}
+.semi b{font-weight:600}
+.thx{font-size:15px;line-height:1.55;color:var(--ink-2);max-width:62ch}
+.galw{container-type:inline-size}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-auto-flow:dense;grid-auto-rows:220px;grid-auto-rows:calc((100cqw - 8px) / 2 * 1.25)}
+.gal a{display:block;border-radius:14px;overflow:hidden;background:var(--sunk);min-width:0}
+.gal a.w{grid-column:span 2}
+.gal img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.gal a:hover img{transform:scale(1.03)}
+.res .ghost{max-width:340px}
+@container (min-width:640px){.gal{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:calc((100cqw - 24px) / 4 * 1.25)}}
+@media (min-width:720px){
+  .podg{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end}
+  .pc.p1{grid-column:auto;order:2}
+  .pc.p2{order:1}
+  .pc.p3{order:3}
+  .pc.p1 .ptxt{padding-bottom:24px}
+}
+@media (prefers-reduced-motion:reduce){.gal img{transition:none}}
+
+/* standings: each pool's table with its games, then the knockout. In scorer mode the scores are typed into the games */
+.scorer{background:var(--azure-soft);color:var(--azure-ink);border-radius:18px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.scorer p{font-size:13px}
+.scorer p b{display:block;font-size:15px;color:var(--ink)}
+.stools{display:flex;flex-wrap:wrap;gap:8px}
+.stools .cta{width:auto;padding:11px 18px;font-size:15px}
+.stools .ghost{width:auto;padding:9px 14px;font-size:14px;border-radius:999px}
+.ghost.warn{border-color:var(--clay);color:var(--clay-ink)}
+.spools{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.spool{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.sph{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sph h4{font:600 13px/1.3 var(--font-brand);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-ink);margin:0}
+.sph span{font-size:12px;color:var(--ink-3)}
+.stand.st th:nth-child(2),.stand.st td:nth-child(2){text-align:left}
+.stand.st td:first-child{width:22px;color:var(--ink-3)}
+.stand.st tr.lead td:nth-child(2){font-weight:600}
+.stand.st tr.q td{background:var(--gold-soft);color:var(--ink)}
+.stand.st tr.q td:nth-child(2){font-weight:700}
+.qt{display:inline-block;margin-left:6px;background:var(--gold);color:#1B242D;border-radius:5px;padding:0 6px;font:700 10px/1.6 var(--font);font-size-adjust:none;font-style:normal;letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
+.sgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.sg{background:var(--sunk);border:1px solid transparent;border-radius:12px;padding:7px 10px 8px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.sg.played{background:var(--surface);border-color:var(--line)}
+.sg.ko{background:var(--gold-soft)}
+.sgn{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.sg.ko .sgn{color:var(--gold-ink)}
+.sgr{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;min-height:28px}
+.sgr span{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.sgr b{font-weight:600;min-width:2ch;text-align:right}
+.sgr.win{font-weight:600}
+.sgr.tbd span{color:var(--ink-3);font-style:italic}
+.si{width:46px;height:32px;flex:none;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);text-align:center;font-weight:600;font-size:16px;padding:0}
+.si:focus{outline:2px solid var(--azure);outline-offset:0;border-color:var(--azure)}
+.sg.tie .si{border-color:var(--clay)}
+.sgw{font-size:12px;color:var(--clay-ink)}
+.ssub{font:500 15px/1.3 var(--font-brand);margin-top:4px}
+.sko{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+@media (min-width:640px){.spools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* the board for a projector: pools down both sides, the road to the trophy in the middle.
+   One font size follows the screen (1.08vw, or 1.95vh on wide screens) and everything is sized from it,
+   so 16:9 and 4:3 screens both fit without scrolling. Always dark, whatever the page theme */
+html.presenting,html.presenting body{overflow:hidden}
+.board{--bd-font:"Barlow Condensed","Noto Sans","Roboto Condensed","Arial Narrow",system-ui,sans-serif;--bd-sky:#8CCEFF;--bd-dim:rgba(214,238,255,.62);--bd-edge:rgba(140,206,255,.24);
+  position:fixed;inset:0;z-index:200;overflow:hidden;isolation:isolate;color:#FFFFFF;font-family:var(--bd-font);font-weight:600;font-size:min(1.08vw,1.95vh);line-height:1.2;font-size-adjust:none;
+  background:radial-gradient(110% 90% at 50% 40%,#13408C 0%,#0B2257 36%,#08163A 62%,#050B1E 100%);
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.6vh;padding:2.2vh 2.2vw 1.8vh}
+.board::before,.board::after{content:"";position:absolute;z-index:-1;pointer-events:none;width:24vw;height:24vw}
+.board::before{left:0;top:0;background:linear-gradient(135deg,#1A86E0 0 7%,transparent 7% 9.5%,rgba(58,166,242,.5) 9.5% 12.5%,transparent 12.5% 14.5%,rgba(26,134,224,.22) 14.5% 16.5%,transparent 16.5%)}
+.board::after{right:0;bottom:0;background:linear-gradient(315deg,#1A86E0 0 7%,transparent 7% 9.5%,rgba(58,166,242,.5) 9.5% 12.5%,transparent 12.5% 14.5%,rgba(26,134,224,.22) 14.5% 16.5%,transparent 16.5%)}
+.bd-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:2em}
+.bd-brand{display:flex;align-items:center;gap:.8em;min-width:0}
+.bd-brand svg{width:3.1em;height:3.1em;flex:none}
+.bd-brand>div{min-width:0}
+.bd-brand span{display:block;font:500 .82em/1.2 var(--font-brand);letter-spacing:.34em;color:var(--bd-sky);white-space:nowrap}
+.bd-brand b{display:block;font-style:italic;font-weight:800;font-size:2.15em;line-height:1;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-title{display:flex;flex-direction:column;align-items:center;gap:.45em}
+.bd-title b{font-style:italic;font-weight:800;font-size:2.3em;line-height:1;letter-spacing:.08em;text-transform:uppercase;padding:.26em 1.5em .3em;background:linear-gradient(90deg,#1A86E0,#3AA6F2 50%,#1A86E0);clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);white-space:nowrap}
+.bd-title span{font-size:.92em;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--bd-sky);white-space:nowrap}
+.bd-meta{justify-self:end;display:flex;align-items:center;gap:1.1em}
+.bd-live{display:inline-flex;align-items:center;gap:.45em;font-size:.95em;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#FF8A77}
+.bd-live i{width:.62em;height:.62em;border-radius:50%;background:#FF5A45;animation:bdpulse 1.8s ease-out infinite}
+@keyframes bdpulse{0%{box-shadow:0 0 0 0 rgba(255,90,69,.6)}100%{box-shadow:0 0 0 .7em rgba(255,90,69,0)}}
+.bd-clock{font-size:2em;font-weight:700}
+.bd-ctl{display:flex;gap:.5em;transition:opacity .3s ease}
+.bd-btn{border:1px solid rgba(140,206,255,.45);background:rgba(5,12,31,.55);color:#FFFFFF;border-radius:999px;padding:.5em 1.1em;font:700 .85em/1 var(--bd-font);letter-spacing:.14em;text-transform:uppercase}
+.bd-btn:hover,.bd-btn.on,.bd-btn[aria-pressed="true"]{background:#1A86E0;border-color:#1A86E0}
+.board.idle{cursor:none}
+.board.idle .bd-ctl{opacity:0;pointer-events:none}
+.bd-main{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,36fr) minmax(0,32fr);gap:1.6vw;min-height:0}
+.bd-main.bd-empty{grid-template-columns:minmax(0,1fr);place-items:center;font-size:1.6em;color:var(--bd-sky)}
+.bd-side{display:flex;flex-direction:column;justify-content:center;gap:1.5vh;min-width:0;min-height:0}
+.bd-p{background:linear-gradient(180deg,rgba(19,64,140,.55),rgba(8,22,58,.62));border:1px solid var(--bd-edge);border-radius:.9em;padding:.75em .95em .95em;display:flex;flex-direction:column;gap:.38em;min-width:0}
+.bd-ph{display:flex;align-items:baseline;justify-content:space-between;gap:1em;margin-bottom:.1em}
+.bd-ph b{font-style:italic;font-weight:800;font-size:1.75em;line-height:1;letter-spacing:.1em;text-transform:uppercase}
+.bd-ph b em{font-style:inherit;color:#F2B233}
+.bd-ph span{font-size:.9em;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--bd-sky)}
+.bd-r{position:relative;isolation:isolate;display:grid;grid-template-columns:1.2em minmax(0,1fr) 1.7em 1.7em 2.3em 2.6em;align-items:center;column-gap:.45em;height:2.05em;padding:0 .8em 0 .95em;font-size:1.12em;font-variant-numeric:tabular-nums}
+.bd-r>span{text-align:right}
+.bd-r>span:nth-child(-n+2){text-align:left}
+.bd-r::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-12deg);background:rgba(26,134,224,.16);border:1px solid rgba(140,206,255,.14);border-radius:.22em}
+.bd-rh{height:1.25em}
+.bd-rh::before{display:none}
+.bd-rh>span{font-size:.62em;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--bd-sky)}
+.bd-r .rk{color:var(--bd-sky)}
+.bd-r .nm{display:flex;align-items:center;gap:.45em;min-width:0;font-weight:700}
+.bd-r .nm>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-r .w{font-weight:800}
+.bd-r.lead::before{background:linear-gradient(90deg,rgba(26,134,224,.62),rgba(26,134,224,.2));border-color:rgba(140,206,255,.4)}
+.bd-r.q::before{background:linear-gradient(90deg,#1A86E0,#3AA6F2);border-color:#BFE3FF}
+.bd-r.q .rk{color:#FFFFFF}
+.bd-q{flex:none;display:inline-block;background:#F2B233;color:#0B1533;font-style:normal;font-weight:800;font-size:.68em;line-height:1;padding:.24em .45em .22em;border-radius:.25em;letter-spacing:.1em;text-transform:uppercase}
+.bd-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1vh;min-width:0;min-height:0}
+.bd-cup{position:relative;display:flex;flex-direction:column;align-items:center;width:100%}
+.bd-cup::before{content:"";position:absolute;left:50%;top:-1.5em;width:15em;height:12em;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(242,178,51,.34),rgba(242,178,51,0));z-index:-1}
+.bd-cup svg{height:min(5.4em,11.5vh);width:auto}
+.bd-champl{margin-top:.15em;font-style:italic;font-weight:800;font-size:2.2em;line-height:1.05;letter-spacing:.1em;text-transform:uppercase;background:linear-gradient(180deg,#FFF4C2 10%,#F7CD4E 48%,#C8921C 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bd-champ{position:relative;isolation:isolate;margin-top:.35em;min-width:58%;max-width:100%;padding:.4em 1.6em;text-align:center;font-size:1.35em;font-weight:800;color:#0B1533}
+.bd-champ::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-12deg);background:linear-gradient(90deg,#F7CD4E,#FFE38A 50%,#F2B233);border-radius:.22em}
+.bd-champ.tbd{color:#F7CD4E;font-style:italic;font-weight:700}
+.bd-champ.tbd::before{background:rgba(242,178,51,.1);border:1px dashed rgba(242,178,51,.6)}
+.bd-champ span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-prize{margin-top:.5em;font-size:.95em;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#F7CD4E}
+.bd-tree{width:100%;display:flex;flex-direction:column;align-items:center}
+.bd-m{display:flex;flex-direction:column;gap:.32em;min-width:0}
+.bd-ml{display:block;text-align:center;font-style:italic;font-weight:800;font-size:1.05em;line-height:1;letter-spacing:.18em;text-transform:uppercase;color:var(--bd-sky);margin-bottom:.25em;white-space:nowrap}
+.bd-ml small{font-size:.72em;font-style:normal;letter-spacing:.12em;color:var(--bd-dim);margin-left:.6em}
+.bd-fin{width:60%}
+.bd-fin .bd-ml{font-size:1.85em;color:#FFFFFF;letter-spacing:.16em}
+.bd-fin .bd-ml small{font-size:.45em}
+.bd-pl{position:relative;isolation:isolate;display:flex;align-items:center;gap:.45em;height:1.95em;padding:0 .3em 0 .9em;font-size:1.12em;font-weight:700;min-width:0}
+.bd-pl::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-12deg);background:linear-gradient(90deg,#0E4FA8,#1A86E0);border:1px solid rgba(140,206,255,.45);border-radius:.22em}
+.bd-pl .nm{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-pl .sc{flex:none;min-width:1.9em;text-align:center;font-size:1.12em;font-weight:800}
+.bd-fr{flex:none;font-style:normal;font-size:.68em;font-weight:800;line-height:1;color:#0B1533;background:var(--bd-sky);border-radius:.22em;padding:.24em .38em}
+.bd-pl.tbd{color:var(--bd-dim);font-style:italic;font-weight:600}
+.bd-pl.tbd::before{background:rgba(26,134,224,.1);border:1px dashed rgba(140,206,255,.38)}
+.bd-pl.win::before{background:linear-gradient(90deg,#1A86E0,#3AA6F2);border-color:#BFE3FF}
+.bd-pl.lose{color:rgba(255,255,255,.58)}
+.bd-pl.lose::before{background:rgba(8,22,58,.8);border-color:rgba(140,206,255,.2)}
+.bd-fin .bd-pl:not(.tbd)::before{border-color:#F2B233}
+.bd-fin .bd-pl.win{color:#0B1533}
+.bd-fin .bd-pl.win::before{background:linear-gradient(90deg,#F7CD4E,#F2B233)}
+.bd-join{position:relative;width:100%;height:1.5em}
+.bd-join::before{content:"";position:absolute;left:25%;right:25%;top:50%;bottom:0;border:2px solid rgba(140,206,255,.55);border-bottom:0;border-radius:.4em .4em 0 0}
+.bd-join::after{content:"";position:absolute;left:50%;top:0;height:50%;border-left:2px solid rgba(140,206,255,.55)}
+.bd-semis,.bd-bzr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5em;width:100%}
+.bd-bz{width:100%;display:flex;flex-direction:column;align-items:center}
+.bd-bz .bd-ml{color:#E9A877}
+.bd-bz .bd-pl:not(.tbd)::before{border-color:#C98652}
+.bd-bz .bd-pl.win::before{background:linear-gradient(90deg,#9A5530,#E2A06F);border-color:#F6C79C}
+.bd-next{width:100%;background:rgba(5,12,31,.5);border:1px solid var(--bd-edge);border-radius:.8em;padding:.6em .95em .7em;display:flex;flex-direction:column;gap:.25em}
+.bd-next>b{font-style:italic;font-weight:800;font-size:1em;letter-spacing:.2em;text-transform:uppercase;color:#F2B233}
+.bd-next p{font-size:1.2em;font-weight:700}
+.bd-nx{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:.6em;font-size:1.02em;min-height:1.85em}
+.bd-nx .g{font-size:.78em;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--bd-sky);white-space:nowrap}
+.bd-nx .a{text-align:right}
+.bd-nx .a,.bd-nx .b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.bd-nx .vs{font-size:.8em;color:var(--bd-dim)}
+.bd-nx:not(.first){opacity:.8}
+.bd-nx.first .a,.bd-nx.first .b{color:#FFFFFF}
+.bd-sx{display:flex;align-items:center;gap:.3em}
+.bd-sx i{font-style:normal;color:var(--bd-sky)}
+.bd-foot{display:flex;align-items:center;justify-content:space-between;gap:2em;padding-right:3vw;font-size:.88em;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--bd-sky);white-space:nowrap}
+.bd-foot b{color:#FFFFFF;letter-spacing:.16em}
+.bd-foot span:last-child{display:flex;align-items:center;gap:.5em}
+.board .si{width:2.3em;height:1.6em;border:1px solid rgba(140,206,255,.6);border-radius:.25em;background:rgba(5,12,31,.78);color:#FFFFFF;font:800 1em/1 var(--bd-font);text-align:center;padding:0}
+.board .si:focus{outline:2px solid #F2B233;outline-offset:1px;border-color:#F2B233}
+.bd-pl .si{width:2.1em;height:1.55em;margin-right:.1em}
+.bd-drawer{position:absolute;left:2.2vw;right:2.2vw;bottom:1.8vh;max-height:64vh;overflow:auto;z-index:5;background:#071026;border:1px solid rgba(140,206,255,.4);border-radius:1em;padding:.9em 1.2em 1.2em;box-shadow:0 -1em 3em rgba(0,0,0,.55)}
+.bd-dh{display:flex;align-items:center;gap:1.2em;margin-bottom:.7em}
+.bd-dh b{font-style:italic;font-weight:800;font-size:1.4em;letter-spacing:.1em;text-transform:uppercase}
+.bd-dh span{flex:1 1 auto;color:var(--bd-sky)}
+.bd-dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(25em,1fr));gap:.9em 1.6em}
+.bd-dc h5{margin:0 0 .35em;font-style:italic;font-weight:800;font-size:1.15em;letter-spacing:.12em;text-transform:uppercase;color:#F2B233}
+.bd-dr{display:grid;grid-template-columns:2.4em minmax(0,1fr) 2.3em .5em 2.3em minmax(0,1fr);align-items:center;column-gap:.4em;padding:.3em 0;border-top:1px solid rgba(140,206,255,.12)}
+.bd-dr .n{font-size:.85em;color:var(--bd-sky)}
+.bd-dr .a{text-align:right}
+.bd-dr .a,.bd-dr .b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-dr i{font-style:normal;text-align:center;color:var(--bd-sky)}
+.bd-dr .vs{grid-column:span 3;text-align:center;font-size:.85em;color:var(--bd-dim)}
+@media (max-aspect-ratio:1/1){
+  .board{display:flex;flex-direction:column;font-size:3.2vw;overflow-y:auto;padding:4vw 4vw 8vw;gap:4vw}
+  .board>*,.bd-main>*,.bd-mid>*,.bd-side>*{flex:none}
+  .bd-head{grid-template-columns:minmax(0,1fr);gap:3vw}
+  .bd-meta{justify-self:start}
+  .bd-title{display:none}
+  .bd-main{display:flex;flex-direction:column;gap:4vw}
+  .bd-mid{order:-1}
+  .bd-foot{flex-wrap:wrap;white-space:normal;gap:.5em 1.4em}
+  .bd-drawer{position:fixed;left:3vw;right:3vw;bottom:3vw;max-height:70vh}
+  .bd-dg{grid-template-columns:minmax(0,1fr)}
+}
+
+/* bottom tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11px;font-weight:500;color:var(--ink-3);text-decoration:none;white-space:nowrap;min-width:0}
+.tabbar a svg{width:24px;height:24px}
+.tabbar a.on{color:var(--ink)}
+.tabbar a.on svg{color:var(--azure)}
+
+@media (min-width:960px){
+  .app{padding-bottom:40px}
+  .layout{grid-template-columns:minmax(0,1fr) 380px;align-items:start;gap:32px}
+  .layout.one{grid-template-columns:minmax(0,1fr)}
+  .layout.one .main{width:100%;max-width:920px}
+  .toptabs{display:flex}
+  .tabbar{display:none}
+  .shade{display:none}
+  .panel{position:sticky;top:calc(16px + env(safe-area-inset-top,0px));left:auto;right:auto;bottom:auto;transform:none;transition:none;border-radius:24px;border:1px solid var(--line);max-height:calc(100vh - 32px);z-index:1}
+  .pscroll,.panel.has-foot .pscroll{padding:18px 20px 18px}
+  .pfoot{padding:14px 20px 16px;border-radius:0 0 24px 24px}
+  .grab,.x{display:none}
+  .empty{display:flex;flex-direction:column;gap:12px}
+  .weekbar{top:0}
+  .slot{grid-template-columns:84px minmax(0,1fr)}
+}
+@media (max-width:359px){
+  .slot{grid-template-columns:60px minmax(0,1fr);gap:8px}
+  .when b{font-size:13px}
+  .d .dd{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5FH7TFZ2" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+<script>try{var t=localStorage.getItem("abri-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<div class="app" id="app"></div>
+<div class="shade" id="shade" data-act="close"></div>
+<script type="application/json" id="data">{"updatedLabel":"Nov 24, 5:17 PM","weeks":8,"maxHours":8,"rates":{"weekday":{"day":200,"night":350},"weekend":{"day":300,"night":400},"dayStart":360,"dayEnd":1020},"rentals":{"paddle":100,"ball":100},"promo":{"start":"2026-09-11","end":null,"every":4},"quiet":{"from":1320,"to":300},"drinks":[{"name":"Water","price":30},{"name":"Coke","price":50},{"name":"Coke Zero","price":50},{"name":"Pocari Sweat","price":60}],"rules":["Non-marking court shoes only. No street shoes or bare feet.","Free Bluetooth speaker. Keep the volume low after 10 PM.","For comfort room access, please contact our personnel.","Paddles and racquets are available for rent.","Water and drinks for sale. No food on the court surface.","Clean up after your session. Trash goes in the bins.","No smoking or vaping inside the covered court.","Sessions end on the hour. Respect the next group.","Children must be supervised by an adult.","Play at your own risk. Mind your belongings."],"address":"724 Upper Tugbongan, Consolacion, Cebu","maps":"https://www.google.com/maps/search/?api=1&query=724+Upper+Tugbongan+Consolacion+Cebu","fb":"https://www.facebook.com/profile.php?id=61593743265058","messenger":"https://m.me/61593743265058","home":"home/","booked":[[29892660,29892900],[29896920,29897160],[29898420,29898660],[29899920,29900160],[29901300,29901540],[29902140,29902260],[29902560,29902980],[29903010,29903130],[29907000,29907240],[29908500,29908740],[29910000,29910240],[29911380,29911620],[29912820,29913060],[29917080,29917320],[29918580,29918820],[29920080,29920320],[29921460,29921700],[29922120,29922780,"Abri Korte Friendly Rally"],[29922900,29923140],[29925720,29926200],[29927160,29927400],[29928660,29928900],[29930160,29930400],[29931540,29931780],[29932980,29933220],[29937240,29937480],[29938740,29938980],[29940240,29940480],[29941620,29941860],[29943060,29943300],[29947320,29947560],[29948820,29949060],[29950320,29950560],[29951700,29951940],[29953140,29953380],[29957400,29957640],[29958900,29959140],[29960400,29960640],[29961780,29962020],[29963220,29963460],[29967480,29967720],[29968980,29969220],[29970480,29970720],[29971860,29972100],[29973300,29973540],[29977560,29977800],[29979060,29979300]],"tourney":{"updatedLabel":"Nov 23, 3:06 PM","config":{"name":"Abri Korte Friendly Rally","title":"Friendly Rally","blurb":"Our first ever Friendly Rally: beginner friendly fun play, with free snacks and water for every player. Sign up solo or as a pair. Solo players get paired with another beginner.","solo":true,"days":[{"cats":["bd"],"date":"2026-11-22","level":"Beginners","start":"08:00"}],"cats":[{"cap":16,"fee":400,"hours":[5,4,3],"id":"bd","level":"Beginners","name":"Doubles","prizes":[5000,3000,1000]}],"scoring":{"bronze":15,"final":21,"pool":11,"sf":15},"slots":{"bronze":20,"final":25,"pool":15,"sf":20},"breakMin":15,"checkInMin":30,"regDeadline":"2026-11-21","minTeams":6,"hoursNote":"Prize court hours never expire and can be used any time. Want cash instead? We'll help you sell them to our regular players. Every player also gets free snacks and water."},"teams":{"t1":{"cat":"bd","name":"Dax and Jay"},"t2":{"cat":"bd","name":"Engr and Yok2"},"t3":{"cat":"bd","name":"RJ and Bree"},"t4":{"cat":"bd","name":"Pryce and Levine"},"t5":{"cat":"bd","name":"Ralph R. and Val"},"t6":{"cat":"bd","name":"Jed and Sean"},"t7":{"cat":"bd","name":"Kate and Al"},"t8":{"cat":"bd","name":"Dawn and Niña"},"t9":{"cat":"bd","name":"Alfie and Kabatanya"},"t11":{"cat":"bd","name":"Hoven and Jelay"},"t12":{"cat":"bd","name":"Morty and Pia"},"t14":{"cat":"bd","name":"Mark M. and Klever"},"t15":{"cat":"bd","name":"Jhon and Guy"},"t16":{"cat":"bd","name":"Marjo and Vracks"},"t17":{"cat":"bd","name":"Noli and Mac2"}},"draws":{"bd":{"pools":[["t5","t15","t8","t3"],["t4","t14","t7","t6"],["t9","t2","t16","t17"],["t12","t1","t11"]],"locked":false}},"matches":{},"scores":{},"results":{"blurb":"Our first Friendly Rally is a wrap: 15 beginner teams, four pools and a full Sunday of friendly games. Congratulations to our champions, Mark M. and Klever!","podium":{"bd":["t14","t16","t9"]},"semis":{"bd":["t15"]},"photos":{"t14":{"src":"rally/champions","alt":"The champions, Mark M. and Klever, with their medals"},"t16":{"src":"rally/second","alt":"Marjo and Vracks with their 2nd place medals"},"t9":{"src":"rally/third","alt":"A 3rd place medal for Alfie and Kabatanya"}},"thanks":"Salamat to every player, the crew who kept the snacks coming, and everyone who came to cheer. See you at the next rally!","gallery":[{"src":"rally/squad","alt":"Players and crew of the Friendly Rally behind the Abri Korte banner","wide":true},{"src":"rally/medals","alt":"Putting on a 3rd place medal"},{"src":"rally/serve","alt":"A player in an Abri Korte jersey about to serve"},{"src":"rally/rally-1","alt":"Marjo and Vracks, who finished 2nd, during a game"},{"src":"rally/rally-2","alt":"A forehand during pool play"},{"src":"rally/barkada","alt":"The crew and friends after the rally","wide":true},{"src":"rally/podium","alt":"The podium finishers with their medals","wide":true},{"src":"rally/rally-3","alt":"A doubles pair waiting on the return"},{"src":"rally/rally-4","alt":"A player ready for the return while the bench watches"}]}},"paths":true,"titles":{"book":"Abri Korte | Book a Pickleball Court in Consolacion, Cebu","tournament":"Abri Korte | Friendly Rally Results","rates":"Abri Korte | Court Rates and Hours, Consolacion, Cebu","info":"Abri Korte | Court Info, House Rules and Directions"}}</script>
+<script>
+(() => {
+'use strict';
+const D = JSON.parse(document.getElementById('data').textContent);
+const DAY = 1440;
+const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WD3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MO = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MO3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/* All times are Manila wall-clock minutes since 1970-01-01, so the page shows the court's time on any phone. */
+const dateOf = dn => new Date(dn * 864e5);
+const dnOf = iso => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 864e5;
+const isoOf = dn => dateOf(dn).toISOString().slice(0, 10);
+const dow = dn => dateOf(dn).getUTCDay();
+const nowAbs = () => Math.floor((Date.now() + 8 * 36e5) / 6e4);
+const mondayOf = dn => dn - ((dow(dn) + 6) % 7);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const peso = n => '₱' + Math.round(n).toLocaleString('en-US');
+/* a heading set like the logo: the last word lighter and spaced out */
+const lockH = t => { const w = String(t).trim().split(/\s+/); return w.length > 1 ? esc(w.slice(0, -1).join(' ')) + ' <span class="lt">' + esc(w[w.length - 1]) + '</span>' : esc(t); };
+const tfmt = m => { m = ((m % DAY) + DAY) % DAY; let h = Math.floor(m / 60); const mi = m % 60; const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return h + ':' + String(mi).padStart(2, '0') + ' ' + ap; };
+/* the short form for hour buttons: 7 PM, 12 AM, 7:30 PM */
+const tshort = m => { m = ((m % DAY) + DAY) % DAY; let h = Math.floor(m / 60); const mi = m % 60; const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return h + (mi ? ':' + String(mi).padStart(2, '0') : '') + ' ' + ap; };
+const hrsTxt = mins => { const h = mins / 60; return (Number.isInteger(h) ? h : h.toFixed(1)) + (h === 1 ? ' hr' : ' hrs'); };
+const longDate = dn => { const d = dateOf(dn); return WD[d.getUTCDay()] + ', ' + MO[d.getUTCMonth()] + ' ' + d.getUTCDate(); };
+const shortDate = dn => { const d = dateOf(dn); return WD3[d.getUTCDay()] + ', ' + MO3[d.getUTCMonth()] + ' ' + d.getUTCDate(); };
+
+const BOOKED = D.booked.map(b => ({ s: b[0], e: b[1], label: b[2] || '' })).sort((a, b) => a.s - b.s);
+const TODAY = Math.floor(nowAbs() / DAY);
+const W0 = mondayOf(TODAY);
+const WEEKS = D.weeks || 8;
+const HORIZON = (W0 + 7 * WEEKS) * DAY;
+const LEAD = 15;
+
+const isWeekend = dn => dow(dn) === 0 || dow(dn) === 6;
+const rateSet = dn => isWeekend(dn) ? D.rates.weekend : D.rates.weekday;
+const isDayHour = m => { m = ((m % DAY) + DAY) % DAY; return m >= D.rates.dayStart && m < D.rates.dayEnd; };
+const promoOn = dn => { const iso = isoOf(dn); return !!D.promo && iso >= D.promo.start && (!D.promo.end || iso <= D.promo.end); };
+const nextStart = t => { let n = Infinity; for (const b of BOOKED) { if (b.s <= t && b.e > t) return t; if (b.s >= t && b.s < n) n = b.s; } return n; };
+
+/* every bookable start on the hour for one day */
+function startsFor(dn) {
+  const a = dn * DAY, now = nowAbs(), out = [];
+  for (let h = 0; h < 24; h++) {
+    const s = a + h * 60;
+    if (s < now + LEAD || s + 60 > HORIZON) continue;
+    if (nextStart(s) - s >= 60) out.push(s);
+  }
+  return out;
+}
+const maxHours = s => Math.max(0, Math.min(D.maxHours || 8, Math.floor((Math.min(nextStart(s), HORIZON) - s) / 60)));
+
+function quote(s, h, sport, paddles, balls) {
+  const dn = Math.floor(s / DAY), r = rateSet(dn), kinds = [];
+  for (let i = 0; i < h; i++) kinds.push(isDayHour(s + i * 60) ? 'day' : 'night');
+  const dayH = kinds.filter(k => k === 'day').length, nightH = h - dayH;
+  const free = promoOn(dn) ? Math.floor(h / D.promo.every) : 0;
+  const freeVal = kinds.slice(h - free).reduce((t, k) => t + r[k], 0);
+  const court = dayH * r.day + nightH * r.night;
+  const rp = sport === 'Pickleball' ? paddles * h * D.rentals.paddle : 0;
+  const rb = sport === 'Pickleball' ? balls * h * D.rentals.ball : 0;
+  return { r, dayH, nightH, free, freeVal, court, rp, rb, total: court - freeVal + rp + rb, weekend: isWeekend(dn) };
+}
+
+/* the day hour by hour: every hour you can start at, taken hours, and the tournament's closed hours as one block.
+   Hours that already passed (or start within LEAD minutes) are left out */
+const firstHour = () => Math.ceil((nowAbs() + LEAD) / 60) * 60;
+function hourCells(dn) {
+  const a = dn * DAY, from = firstHour(), can = new Set(startsFor(dn)), out = [];
+  for (let h = 0; h < 24; h++) {
+    const s = a + h * 60;
+    if (s < from || s + 60 > HORIZON) continue;
+    const ev = BOOKED.find(x => x.label && x.s < s + 60 && x.e > s);
+    const c = can.has(s) ? { kind: 'open', s } : ev ? { kind: 'event', s, e: s + 60, label: ev.label } : { kind: 'taken', s };
+    c.rate = isDayHour(s) ? 'day' : 'night';
+    const last = out[out.length - 1];
+    if (c.kind === 'event' && last && last.kind === 'event' && last.label === c.label && last.e === s) last.e = s + 60; else out.push(c);
+  }
+  return out;
+}
+const openHoursLeft = dn => startsFor(dn).length;
+const loadOf = dn => { const a = dn * DAY + 6 * 60, b = dn * DAY + DAY; let m = 0; BOOKED.forEach(x => { m += Math.max(0, Math.min(b, x.e) - Math.max(a, x.s)); }); return Math.min(1, m / (b - a)); };
+
+/* ---------- tournament: same pool and knockout rules as the organizer app ---------- */
+const T = D.tourney || null;
+// results, once they are posted (tourney.json "results"): the Tournament tab opens on the podium and the day's photos
+const RES = T && T.results && T.results.podium ? T.results : null;
+const ASSET = D.assets || '';  // photos are in rally/ next to the page; the preview build points them at the live site
+const L = p => String.fromCharCode(65 + p);
+const hm = s => { const [h, m] = String(s || '07:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+const durTxt = mins => mins < 60 ? mins + ' min' : hrsTxt(mins);
+function rrPairs(k) {
+  if (k <= 1) return [];
+  if (k === 2) return [[0, 1]];
+  if (k === 3) return [[0, 1], [0, 2], [1, 2]];
+  if (k === 4) return [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]];
+  const ids = [...Array(k).keys()]; if (k % 2) ids.push(-1);
+  const n = ids.length, out = [];
+  for (let r = 0; r < n - 1; r++) {
+    for (let i = 0; i < n / 2; i++) { const a = ids[i], b = ids[n - 1 - i]; if (a >= 0 && b >= 0) out.push(a < b ? [a, b] : [b, a]); }
+    ids.splice(1, 0, ids.pop());
+  }
+  return out;
+}
+const poolPairs = k => k === 3 ? rrPairs(3).concat(rrPairs(3)) : rrPairs(k);
+const poolCount = n => n <= 5 ? 1 : Math.round(n / 4);
+const poolSizes = n => { const np = poolCount(n); return Array.from({ length: np }, (_, i) => Math.floor(n / np) + (i < n % np ? 1 : 0)); };
+function buildMatches(pools) {
+  const list = [];
+  pools.forEach((pool, p) => poolPairs(pool.length).forEach(([i, j], n) => list.push({ id: 'p' + p + '-' + (n + 1), stage: 'pool', pool: p, a: pool[i], b: pool[j] })));
+  const np = pools.length;
+  if (np === 1) {
+    if (pools[0].length >= 4) list.push({ id: 'br', stage: 'bronze', src: [{ pool: 0, rank: 3 }, { pool: 0, rank: 4 }] });
+    if (pools[0].length >= 2) list.push({ id: 'f', stage: 'final', src: [{ pool: 0, rank: 1 }, { pool: 0, rank: 2 }] });
+    return list;
+  }
+  if (np === 2) {
+    list.push({ id: 'sf1', stage: 'sf', src: [{ pool: 0, rank: 1 }, { pool: 1, rank: 2 }] });
+    list.push({ id: 'sf2', stage: 'sf', src: [{ pool: 1, rank: 1 }, { pool: 0, rank: 2 }] });
+  } else {
+    list.push({ id: 'sf1', stage: 'sf', src: [{ seed: 1 }, { seed: 4 }] });
+    list.push({ id: 'sf2', stage: 'sf', src: [{ seed: 2 }, { seed: 3 }] });
+  }
+  list.push({ id: 'br', stage: 'bronze', src: [{ loser: 'sf1' }, { loser: 'sf2' }] });
+  list.push({ id: 'f', stage: 'final', src: [{ winner: 'sf1' }, { winner: 'sf2' }] });
+  return list;
+}
+const scoredT = s => !!s && s.a != null && s.b != null;
+function poolTable(m, cat, p) {
+  const pool = m.draws[cat].pools[p] || [];
+  const sc = m.scores[cat] || {};
+  const ms = ((m.matches[cat] && m.matches[cat].list) || []).filter(x => x.stage === 'pool' && x.pool === p);
+  const rows = pool.map(id => ({ id, gp: 0, w: 0, l: 0, pf: 0, pa: 0 }));
+  const by = {}; rows.forEach(r => { by[r.id] = r; });
+  let done = 0;
+  ms.forEach(x => {
+    const s = sc[x.id]; if (!scoredT(s)) return; done++;
+    const A = by[x.a], B = by[x.b]; if (!A || !B) return;
+    A.gp++; B.gp++; A.pf += s.a; A.pa += s.b; B.pf += s.b; B.pa += s.a;
+    if (s.a > s.b) { A.w++; B.l++; } else { B.w++; A.l++; }
+  });
+  const h2h = (a, b) => {
+    let wa = 0, wb = 0;
+    ms.forEach(x => {
+      if (!((x.a === a && x.b === b) || (x.a === b && x.b === a))) return;
+      const s = sc[x.id]; if (!scoredT(s)) return;
+      if ((x.a === a) === (s.a > s.b)) wa++; else wb++;
+    });
+    return wa > wb ? -1 : wb > wa ? 1 : 0;
+  };
+  const diff = r => r.pf - r.pa;
+  rows.sort((r1, r2) => r2.w - r1.w);
+  const out = []; let i = 0;
+  while (i < rows.length) {
+    let j = i; while (j < rows.length && rows[j].w === rows[i].w) j++;
+    const g = rows.slice(i, j);
+    if (g.length === 2) { const c = h2h(g[0].id, g[1].id) || (diff(g[1]) - diff(g[0])) || (g[1].pf - g[0].pf); if (c > 0) g.reverse(); }
+    else if (g.length > 2) g.sort((a, b) => (diff(b) - diff(a)) || (b.pf - a.pf));
+    out.push(...g); i = j;
+  }
+  return { rows: out, complete: ms.length > 0 && done === ms.length, played: done, total: ms.length };
+}
+function catState(m, cat) {
+  const d = m.draws[cat]; const mm = m.matches[cat];
+  if (!d || !d.locked || !mm || !mm.list) return null;
+  const tables = d.pools.map((_, p) => poolTable(m, cat, p));
+  const poolsDone = tables.length > 0 && tables.every(t => t.complete);
+  let seeds = [];
+  if (poolsDone) {
+    const rate = r => [r.gp ? r.w / r.gp : 0, r.gp ? (r.pf - r.pa) / r.gp : 0, r.gp ? r.pf / r.gp : 0];
+    const cmp = (a, b) => { const A = rate(a), B = rate(b); return (B[0] - A[0]) || (B[1] - A[1]) || (B[2] - A[2]); };
+    const winners = tables.map(t => t.rows[0]).filter(Boolean).sort(cmp);
+    seeds = winners.slice(0, 4);
+    if (seeds.length < 4) seeds = seeds.concat(tables.map(t => t.rows[1]).filter(Boolean).sort(cmp).slice(0, 4 - seeds.length));
+    seeds = seeds.map(r => r.id);
+  }
+  const sc = m.scores[cat] || {}; const list = mm.list; const res = {};
+  const outcome = (id, win) => { const s = sc[id], r = res[id]; if (!scoredT(s) || !r || !r.a || !r.b) return null; return (s.a > s.b) === win ? r.a : r.b; };
+  const pick = src => {
+    if (!src) return null;
+    if (src.seed) return poolsDone ? (seeds[src.seed - 1] || null) : null;
+    if (src.pool != null) { const t = tables[src.pool]; return t && t.complete && t.rows[src.rank - 1] ? t.rows[src.rank - 1].id : null; }
+    if (src.winner) return outcome(src.winner, true);
+    if (src.loser) return outcome(src.loser, false);
+    return null;
+  };
+  list.forEach(x => {
+    if (x.stage === 'pool') { res[x.id] = { a: x.a, b: x.b }; return; }
+    const s = sc[x.id];
+    res[x.id] = (scoredT(s) && s.ta && s.tb) ? { a: s.ta, b: s.tb } : { a: pick(x.src[0]), b: pick(x.src[1]) };
+  });
+  const fin = list.find(x => x.stage === 'final'), br = list.find(x => x.stage === 'bronze');
+  const podium = { 1: fin ? outcome(fin.id, true) : null, 2: fin ? outcome(fin.id, false) : null, 3: br ? outcome(br.id, true) : null };
+  return { tables, poolsDone, seeds, qual: new Set(seeds), res, podium, list, sc };
+}
+function srcLabel(src) {
+  if (!src) return 'To be decided';
+  if (src.seed) return 'Seed ' + src.seed;
+  if (src.pool != null) return 'Pool ' + L(src.pool) + (src.rank === 1 ? ' winner' : ' #' + src.rank);
+  if (src.winner) return 'Winner of ' + (src.winner === 'sf1' ? 'Semifinal 1' : 'Semifinal 2');
+  if (src.loser) return 'Loser of ' + (src.loser === 'sf1' ? 'Semifinal 1' : 'Semifinal 2');
+  return 'To be decided';
+}
+function stageLabel(x) {
+  if (x.stage === 'pool') return 'Pool ' + L(x.pool);
+  if (x.id === 'sf1') return 'Semifinal 1';
+  if (x.id === 'sf2') return 'Semifinal 2';
+  return x.stage === 'bronze' ? 'Bronze match' : 'Final';
+}
+const NUMW = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+const QUAL = {
+  Beginners: ['No podium or title in any tournament', 'Playing pickleball 6 months or less', 'No racquet sports varsity background'],
+  Novice: ['No title in Novice or higher', 'No podium in Intermediate or higher', 'No racquet sports varsity background']
+};
+function advanceLine(np) {
+  if (np <= 1) return 'The top two play the final. Third and fourth play for bronze.';
+  if (np === 2) return 'The top two in each pool advance to the semifinals.';
+  if (np === 3) return 'Pool winners and the best second-place team advance to the semifinals.';
+  return 'Pool winners advance to the semifinals.';
+}
+const tCat = id => T.config.cats.find(c => c.id === id);
+const tName = (m, id) => (id && m.teams[id] && m.teams[id].name) || '';
+const prizeAt = (c, i) => ({ cash: (c.prizes || [])[i] || 0, h: (c.hours || [])[i] || 0 });
+const tDayOf = cid => T.config.days.findIndex(d => d.cats.includes(cid));
+const confirmedOf = (m, cid) => Object.keys(m.teams).filter(id => m.teams[id].cat === cid);
+const regOpen = () => !T.config.regDeadline || isoOf(TODAY) <= T.config.regDeadline;
+const shortIso = iso => shortDate(dnOf(iso));
+
+/* draws that are not set yet are planned as a full category, so the day has real times from the start */
+function tModel() {
+  const cfg = T.config, m = { config: cfg, teams: Object.assign({}, T.teams || {}), draws: {}, matches: {}, scores: T.scores || {}, planned: {}, prov: {} };
+  cfg.cats.forEach(c => {
+    const d = T.draws && T.draws[c.id], mm = T.matches && T.matches[c.id];
+    if (d && d.locked && mm) { m.draws[c.id] = d; m.matches[c.id] = mm; return; }
+    let k = 0; const pools = poolSizes(c.cap).map(n => Array.from({ length: n }, () => '~' + c.id + (k++)));
+    m.draws[c.id] = { pools, locked: true }; m.matches[c.id] = { list: buildMatches(pools) }; m.planned[c.id] = true;
+    // a draw that is not locked yet shows as the pools for now, with open spots, while sign-ups stay open
+    if (d && Array.isArray(d.pools)) m.prov[c.id] = d.pools;
+  });
+  return m;
+}
+// pools for now: the teams placed so far, then open spots up to the planned pool sizes
+function provPools(m, c) {
+  return '<div class="pools2">' + poolSizes(c.cap).map((n, p) => {
+    const ids = (m.prov[c.id][p] || []).filter(id => tName(m, id));
+    return '<div class="pool"><h4>Pool ' + L(p) + '</h4><ol class="tlist">' + ids.map(id => '<li>' + esc(tName(m, id)) + '</li>').join('')
+      + Array.from({ length: Math.max(0, n - ids.length) }, () => '<li class="open">Open spot</li>').join('') + '</ol></div>';
+  }).join('') + '</div>';
+}
+function tDay(m, di) {
+  const cfg = m.config, day = cfg.days[di]; let t = hm(day.start), g = 0; const blocks = [];
+  day.cats.forEach(cid => {
+    const st = catState(m, cid);
+    const rows = st.list.map(x => { const row = { x, n: ++g, time: t, st }; t += cfg.slots[x.stage] || 15; return row; });
+    blocks.push({ cat: cid, rows, st, start: rows.length ? rows[0].time : t, end: t, planned: !!m.planned[cid] });
+    t += cfg.breakMin || 0;
+  });
+  return blocks;
+}
+function runOfShow(b) {
+  const cfg = T.config, out = [];
+  b.st.tables.forEach((tb, p) => {
+    const rows = b.rows.filter(r => r.x.stage === 'pool' && r.x.pool === p); if (!rows.length) return;
+    out.push({ kind: 'pool', label: 'Pool ' + L(p), s: rows[0].time, e: rows[rows.length - 1].time + cfg.slots.pool, games: rows.length, size: tb.rows.length });
+  });
+  [['sf', 'Semifinals'], ['bronze', 'Bronze match'], ['final', 'Final']].forEach(([stg, label]) => {
+    const rows = b.rows.filter(r => r.x.stage === stg); if (!rows.length) return;
+    out.push({ kind: stg, label, s: rows[0].time, e: rows[rows.length - 1].time + (cfg.slots[stg] || 15), games: rows.length });
+  });
+  return out;
+}
+function regText(c) {
+  const cfg = T.config;
+  return ['Hi Abri Korte! I would like to sign up for the ' + cfg.name + '.', '']
+    .concat(cfg.cats.length > 1 ? ['Category: ' + c.level + ' ' + c.name] : [])
+    .concat(['Team name (example: Team Mendoza): ',
+      'Player 1 name: ', cfg.solo ? 'Player 2 name (leave blank if signing up solo): ' : 'Player 2 name: ',
+      'How long each player has played pickleball: ']).join('\n');
+}
+const regUrl = c => D.messenger + '?text=' + encodeURIComponent(regText(c));
+
+/* ---------- standings: scores typed in on the scorer's own device ----------
+   Opening the page once with ?edit turns on scorer mode. Scores are saved in this browser only (localStorage),
+   keyed by the two teams in a game, so a score stays with its game if the pools are reshuffled.
+   Posted scores (tourney.json "scores", by match id) count too; a score typed here replaces a posted one. */
+const SKEY = 'ak-scorer';
+const LKEY = T ? 'ak-live:' + T.config.days.map(d => d.date).join(',') : 'ak-live';
+let LIVE = {};
+function loadLive() { try { const o = JSON.parse(localStorage.getItem(LKEY) || '{}'); LIVE = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { LIVE = {}; } }
+function saveLive() { try { localStorage.setItem(LKEY, JSON.stringify(LIVE)); } catch (e) { /* storage unavailable */ } }
+loadLive();
+const numOr = v => (typeof v === 'number' && isFinite(v) ? v : null);
+const signed = n => n > 0 ? '+' + n : n < 0 ? '−' + (-n) : '0';
+
+/* the draw the standings use: the set draw, or while it is still open, the pools for now (placed teams only) */
+function liveModel() {
+  const m = tModel();
+  Object.assign(m, { scores: {}, keys: {}, num: {}, state: {}, none: {} });
+  T.config.cats.forEach(c => {
+    const cid = c.id;
+    if (m.planned[cid]) {
+      const pools = (m.prov[cid] || []).map(p => (p || []).filter(id => tName(m, id))).filter(p => p.length);
+      if (!pools.length) { m.none[cid] = true; return; }
+      m.draws[cid] = { pools, locked: true }; m.matches[cid] = { list: buildMatches(pools) };
+    }
+    const list = m.matches[cid].list, sc = Object.assign({}, m.planned[cid] ? {} : (T.scores && T.scores[cid]) || {});
+    m.scores[cid] = sc; m.keys[cid] = {}; m.num[cid] = {};
+    const seen = {};
+    list.forEach((x, i) => {
+      m.num[cid][x.id] = i + 1;
+      if (x.stage !== 'pool') { m.keys[cid][x.id] = cid + '|' + x.id; return; }
+      const pk = [x.a, x.b].sort().join('~'); seen[pk] = (seen[pk] || 0) + 1;
+      const key = m.keys[cid][x.id] = cid + '|' + pk + '|' + seen[pk], r = LIVE[key];
+      if (!r) return;
+      delete sc[x.id];
+      const a = numOr(r[x.a]), b = numOr(r[x.b]);
+      if (a != null && b != null && a !== b) sc[x.id] = { a, b };
+    });
+    // a knockout score counts only while the same two teams are in that game
+    list.forEach(x => {
+      if (x.stage === 'pool') return;
+      const r = LIVE[m.keys[cid][x.id]]; if (!r) return;
+      delete sc[x.id];
+      const t = catState(m, cid).res[x.id] || {};
+      if (!t.a || !t.b) return;
+      const a = numOr(r[t.a]), b = numOr(r[t.b]);
+      if (a != null && b != null && a !== b) sc[x.id] = { a, b };
+    });
+    m.state[cid] = catState(m, cid);
+  });
+  return m;
+}
+// what a game's two score boxes hold: a half-typed score from this browser, or the counted score
+function sideVals(m, cid, x, t) {
+  const r = LIVE[m.keys[cid][x.id]], s = m.state[cid].sc[x.id];
+  if (r && t.a && t.b && (r[t.a] !== undefined || r[t.b] !== undefined)) return { a: numOr(r[t.a]), b: numOr(r[t.b]) };
+  return scoredT(s) ? { a: s.a, b: s.b } : { a: null, b: null };
+}
+// teams through to the knockout: exact once every pool is done, before that the top of each finished pool
+function qualSet(st, p) {
+  if (st.poolsDone) return st.qual;
+  const t = st.tables[p];
+  return new Set(t && t.complete ? t.rows.slice(0, st.tables.length <= 2 ? 2 : 1).map(r => r.id) : []);
+}
+const qWord = st => st.tables.length <= 1 ? 'Into the final' : 'Into the semifinals';
+const qTag = st => st.tables.length <= 1 ? 'Final' : 'Semis';
+function stStatus(st) {
+  const pool = st.list.filter(x => x.stage === 'pool'), done = pool.filter(x => scoredT(st.sc[x.id])).length;
+  if (st.podium[1]) return 'Final result';
+  if (!st.poolsDone) return 'Pool play · ' + done + ' of ' + pool.length + ' games';
+  return st.tables.length > 1 ? 'Semifinals and final' : 'Final and bronze';
+}
+// the next games still to play whose two teams are known, in schedule order
+function upNext(st, k) {
+  const out = [];
+  for (const x of st.list) {
+    if (out.length >= k) break;
+    const t = st.res[x.id] || {};
+    if (!scoredT(st.sc[x.id]) && t.a && t.b) out.push(x);
+  }
+  return out;
+}
+function scoringLine(st) {
+  const sc = T.config.scoring, has = k => st.list.some(x => x.stage === k), out = ['Pools to ' + sc.pool];
+  if (has('sf')) out.push('Semifinals to ' + sc.sf);
+  if (has('bronze')) out.push('Bronze to ' + sc.bronze);
+  if (has('final')) out.push('Final to ' + sc.final);
+  return out.join(' · ');
+}
+const standRules = np => advanceLine(np) + (np >= 3 ? ' Pool winners are ranked by record, then point difference per game, to set the semifinals: 1st plays 4th, 2nd plays 3rd.' : '')
+  + ' Same wins in a pool: head to head first, then point difference, then points scored.';
+function scoreBox(pre, m, cid, x, t, side, v) {
+  const id = t[side], o = t[side === 'a' ? 'b' : 'a'];
+  return '<input class="si num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" enterkeyhint="next" id="' + pre + '-' + cid + '-' + x.id + '-' + side
+    + '" data-k="' + esc(m.keys[cid][x.id]) + '" data-t="' + esc(id) + '" data-o="' + esc(o) + '" value="' + (v == null ? '' : v) + '" aria-label="' + esc(tName(m, id)) + ', points">';
+}
+// typing a score saves it at once; the standings redraw when you leave the box
+function setScore(el) {
+  const v = el.value.replace(/\D/g, '').slice(0, 2);
+  if (v !== el.value) el.value = v;
+  const k = el.dataset.k, t = el.dataset.t, o = el.dataset.o, old = LIVE[k] || {};
+  const rec = {}; rec[t] = v === '' ? null : Number(v); rec[o] = numOr(old[o]);
+  if (rec[t] == null && rec[o] == null) delete LIVE[k]; else LIVE[k] = rec;
+  saveLive();
+  document.querySelectorAll('input.si').forEach(x => { if (x !== el && x.dataset.k === k && x.dataset.t === t) x.value = v; });
+}
+
+function tDates() {
+  const ds = T.config.days.map(d => d.date).sort(), a = dateOf(dnOf(ds[0])), b = dateOf(dnOf(ds[ds.length - 1]));
+  if (ds.length === 1) return WD3[a.getUTCDay()] + ', ' + MO3[a.getUTCMonth()] + ' ' + a.getUTCDate() + ', ' + a.getUTCFullYear();
+  return a.getUTCMonth() === b.getUTCMonth() ? MO3[a.getUTCMonth()] + ' ' + a.getUTCDate() + (ds.length > 1 ? ' & ' + b.getUTCDate() : '') + ', ' + a.getUTCFullYear() : shortIso(ds[0]) + ' & ' + shortIso(ds[ds.length - 1]);
+}
+
+function vTour() {
+  if (!T) return '<div class="page"><h1 class="lh">Tournament</h1><div class="box"><p>No tournament is scheduled right now. Follow our Facebook page for the next one.</p></div></div>';
+  const cfg = T.config, m = tModel();
+  const cash = cfg.cats.reduce((s, c) => s + (c.prizes || []).reduce((a, b) => a + b, 0), 0);
+  const hrs = cfg.cats.reduce((s, c) => s + (c.hours || []).reduce((a, b) => a + b, 0), 0);
+  const caps = [...new Set(cfg.cats.map(c => c.cap))];
+  const one = cfg.cats.length === 1 ? cfg.cats[0] : null;
+  // after the rally: Results and Roster only (the planned schedule and the live standings are done with)
+  if (RES) { if (S.tsub !== 'results' && S.tsub !== 'roster') S.tsub = 'results'; }
+  else if (S.tsub === 'results') S.tsub = 'standings';
+  const subs = RES ? [['results', 'Results'], ['roster', 'Roster']] : [['schedule', 'Schedule'], ['roster', 'Roster'], ['standings', 'Standings']];
+  const body = S.tsub === 'roster' ? vTRoster(m) : S.tsub === 'results' ? vTResults(m) : S.tsub === 'standings' ? vTStandings() : vTSchedule(m);
+  const played = cfg.cats.reduce((s, c) => s + confirmedOf(m, c.id).length, 0);
+  const status = RES ? '<span class="chip gold">Final results</span><span class="chip soft">' + played + ' teams</span>'
+    : (regOpen() ? '<span class="chip gold">Registration closes ' + esc(MO3[dateOf(dnOf(cfg.regDeadline)).getUTCMonth()] + ' ' + dateOf(dnOf(cfg.regDeadline)).getUTCDate()) + '</span>' : '<span class="chip soft">Registration closed</span>')
+      + (one ? '<span class="chip soft">Up to ' + one.cap + ' teams</span>' : caps.length === 1 ? '<span class="chip soft">' + caps[0] + ' teams per category</span>' : '');
+  // one category: the sign-up button sits right under the title, so a link straight to #tournament can register at once
+  const reg = one && regOpen() && m.planned[one.id] && confirmedOf(m, one.id).length < one.cap
+    ? '<a class="cta treg" href="' + esc(regUrl(one)) + '" target="_blank" rel="noopener" data-act="reg" data-cat="' + one.id + '">' + I.chat + 'Register on Messenger</a>' : '';
+  return '<div class="page tpage"><section class="thero"><span class="eyebrow">Abri Korte · ' + esc(tDates()) + '</span><h1 class="lh">' + lockH(cfg.title || cfg.name) + '</h1>'
+    + ((RES && RES.blurb) || cfg.blurb ? '<p class="tblurb">' + esc((RES && RES.blurb) || cfg.blurb) + '</p>' : '')
+    + '<div class="chips">' + status + '<span class="chip soft num">' + peso(cash) + ' cash' + (hrs ? ' + ' + hrs + ' court hours' : '') + '</span></div>'
+    + reg + '</section>'
+    + '<div class="seg subseg ' + (subs.length === 3 ? 'three' : 'two') + '" role="group" aria-label="Tournament">' + subs.map(([k, l]) => '<button type="button" data-act="tsub" data-v="' + k + '" class="' + (S.tsub === k ? 'on' : '') + '" aria-pressed="' + (S.tsub === k) + '">' + l + '</button>').join('') + '</div>'
+    + body + '<p class="foot">' + (RES ? 'Results as of ' : 'Tournament details as of ') + esc(T.updatedLabel) + '. Only confirmed teams are listed.</p></div>';
+}
+
+function vTSchedule(m) {
+  const cfg = T.config;
+  const di = Math.min(S.tday, cfg.days.length - 1);
+  const chips = '<div class="dchips">' + cfg.days.map((d, i) => '<button type="button" class="dchip' + (i === di ? ' on' : '') + '" data-act="tday" data-v="' + i + '" aria-pressed="' + (i === di) + '"><b>' + esc(shortIso(d.date)) + '</b><span>' + esc(d.level) + '</span></button>').join('') + '</div>';
+  const blocks = tDay(m, di).map(b => {
+    const c = tCat(b.cat), lv = c.level === 'Novice' ? 'n' : 'b';
+    let html = '<section class="tblock"><div class="thead"><div><span class="lvl ' + lv + '">' + esc(c.level) + '</span><h2>' + esc(c.name) + '</h2></div><span class="num">' + tfmt(b.start) + ' to about ' + tfmt(b.end) + '</span></div>';
+    if (b.planned) html += '<p class="hint">' + (regOpen() ? (m.prov[b.cat] ? 'These are the pools for now. The final draw is after registration closes on ' : 'Pools are drawn after registration closes on ') + esc(longDate(dnOf(cfg.regDeadline))) + '.' : (m.prov[b.cat] ? 'These are the pools for now. The final draw is set before the first serve.' : 'Pools are drawn before the first serve.')) + ' Times are for a full category of ' + c.cap + ' teams.</p>';
+    html += '<div class="list">' + runOfShow(b).map(p => {
+      const when = '<div class="when"><b class="num">' + tfmt(p.s) + '</b><span>' + durTxt(p.e - p.s) + '</span></div>';
+      if (p.kind === 'pool') return '<div class="slot">' + when + '<div class="card day"><span class="card-top"><span class="tag">' + p.games + ' games · to ' + cfg.scoring.pool + '</span></span><span class="card-title">' + esc(p.label) + '</span><span class="card-sub">Check in by ' + tfmt(p.s - (cfg.checkInMin || 30)) + (p.size === 3 ? ' · each pair plays twice' : '') + '</span></div></div>';
+      const np = b.st.tables.length;
+      const sub = p.kind === 'sf' ? (np === 2 ? 'Top two in each pool' : np === 3 ? 'Pool winners and the best runner-up' : 'Pool winners') : p.kind === 'bronze' ? 'Semifinal losers' : np === 1 ? 'Top two in the pool' : 'Semifinal winners';
+      return '<div class="slot">' + when + '<div class="card event"><span class="card-top"><span class="tag">' + (p.games > 1 ? p.games + ' games · ' : '') + 'to ' + (cfg.scoring[p.kind] || 11) + '</span>' + I.trophy + '</span><span class="card-title">' + esc(p.label) + '</span><span class="card-sub">' + esc(sub) + '</span></div></div>';
+    }).join('') + '</div>';
+    if (!b.planned) {
+      html += '<div class="pools2">' + m.draws[b.cat].pools.map((pool, p) => '<div class="pool"><h4>Pool ' + L(p) + '</h4><ol class="tlist">' + pool.map(id => '<li>' + esc(tName(m, id) || 'Team removed') + '</li>').join('') + '</ol></div>').join('') + '</div>';
+      html += '<details class="games"><summary>All ' + b.rows.length + ' games</summary><div class="list">' + b.rows.map(r => gameCard(m, r)).join('') + '</div></details>';
+    } else if (m.prov[b.cat]) html += provPools(m, c);
+    return html + '</section>';
+  }).join('');
+  return chips + blocks;
+}
+
+function gameCard(m, r) {
+  const x = r.x, st = r.st, s = st.sc[x.id], rr = st.res[x.id] || {}, done = scoredT(s);
+  const nA = tName(m, rr.a) || srcLabel(x.src && x.src[0]), nB = tName(m, rr.b) || srcLabel(x.src && x.src[1]);
+  const wA = done && s.a > s.b, wB = done && s.b > s.a;
+  return '<div class="slot"><div class="when"><b class="num">' + tfmt(r.time) + '</b><span>Game ' + r.n + '</span></div><div class="card game' + (x.stage === 'pool' ? '' : ' ko') + '">'
+    + '<span class="card-top"><span class="tag">' + esc(stageLabel(x)) + ' · to ' + (T.config.scoring[x.stage] || 11) + '</span></span>'
+    + '<span class="team' + (wA ? ' win' : '') + (rr.a ? '' : ' tbd') + '"><span>' + esc(nA) + '</span><b class="num">' + (done ? s.a : '') + '</b></span>'
+    + '<span class="team' + (wB ? ' win' : '') + (rr.b ? '' : ' tbd') + '"><span>' + esc(nB) + '</span><b class="num">' + (done ? s.b : '') + '</b></span></div></div>';
+}
+
+function vTRoster(m) {
+  const cfg = T.config;
+  const cards = cfg.cats.map(c => {
+    const ids = confirmedOf(m, c.id), lv = c.level === 'Novice' ? 'n' : 'b', day = cfg.days[tDayOf(c.id)];
+    const n = ids.length, pct = Math.min(100, Math.round(n / Math.max(1, c.cap) * 100));
+    const prz = ['1ST', '2ND', '3RD'].map((lab, i) => { const p = prizeAt(c, i); return '<div><span>' + lab + '</span><b class="num">' + (p.cash ? peso(p.cash) : p.h + ' court hrs') + '</b>' + (p.cash && p.h ? '<em>+ ' + p.h + ' court hrs</em>' : !p.cash && p.h ? '<em>Court time</em>' : '') + '</div>'; }).join('');
+    let teams;
+    // after the rally the pools for now are out of date (pairs and pools changed on the day), so just the teams
+    if (RES && n) teams = '<ol class="tlist cols">' + ids.map(id => '<li>' + esc(tName(m, id)) + '</li>').join('') + '</ol><p class="fine" style="text-align:left;margin:0">The teams that signed up. Some pairs changed on the day.</p>';
+    else if (!m.planned[c.id]) teams = '<div class="pools2">' + m.draws[c.id].pools.map((pool, p) => '<div class="pool"><h4>Pool ' + L(p) + '</h4><ol class="tlist">' + pool.map(id => '<li>' + esc(tName(m, id) || 'Team removed') + '</li>').join('') + '</ol></div>').join('') + '</div>';
+    else if (m.prov[c.id]) teams = provPools(m, c) + '<p class="fine" style="text-align:left;margin:0">These are the pools for now. ' + (regOpen() ? 'The final draw is after registration closes on ' + esc(longDate(dnOf(cfg.regDeadline))) + '.' : 'The final draw is set before the first serve.') + '</p>';
+    else if (n) teams = '<ol class="tlist">' + ids.map(id => '<li>' + esc(tName(m, id)) + '</li>').join('') + '</ol>';
+    else teams = '<div class="emptyt">No confirmed teams yet. Teams show here once they qualify and pay.</div>';
+    const full = n >= c.cap;
+    const cta = regOpen() && m.planned[c.id] ? (full ? '<span class="fine" style="text-align:left">This category is full. Message us to join the waitlist.</span>'
+      : '<a class="ghost" href="' + esc(regUrl(c)) + '" target="_blank" rel="noopener" data-act="reg" data-cat="' + c.id + '">' + I.chat + 'Register on Messenger</a>') : '';
+    return '<article class="rcard ' + lv + '"><div class="rtop"><span class="lvl ' + lv + '">' + esc(c.level) + '</span><span>' + esc(day ? shortIso(day.date) : '') + '</span></div><h3>' + esc(c.name) + '</h3>'
+      + '<div class="prz">' + prz + '</div>'
+      + '<div class="fill"><span class="num">' + peso(c.fee) + ' per player</span><span class="num">' + n + ' of ' + c.cap + ' teams</span></div><div class="bar" role="img" aria-label="' + n + ' of ' + c.cap + ' teams confirmed"><i style="width:' + pct + '%"></i></div>'
+      + teams + cta + '</article>';
+  }).join('');
+  const sz = poolSizes(cfg.cats[0].cap), np = sz.length, lo = Math.min(...sz), hi = Math.max(...sz);
+  const pools = (NUMW[np - 1] || String(np)) + (np === 1 ? ' pool of ' : ' pools of ') + (lo === hi ? lo : lo + ' or ' + hi);
+  const fmt = [pools + ', round robin. Every team plays at least 3 matches.', advanceLine(np) + (np > 1 ? ' Semifinal losers play for bronze.' : ''), 'Rally scoring, no deuce. Pools to ' + cfg.scoring.pool + ', semifinals and bronze to ' + cfg.scoring.sf + ', final to ' + cfg.scoring.final + '.', 'Check in ' + (cfg.checkInMin || 30) + ' minutes before your pool starts. Only players competing that day are allowed inside.'];
+  const levels = [...new Set(cfg.cats.map(c => c.level))].filter(l => QUAL[l]);
+  const solo = cfg.solo ? ' Solo players are paired with ' + (levels.length === 1 ? 'another ' + levels[0].toLowerCase().replace(/s$/, '') : 'another player at the same level') + '.' : '';
+  return '<div class="ros' + (cfg.cats.length === 1 ? ' one' : '') + '">' + cards + '</div>'
+    + (cfg.hoursNote ? '<p class="fine" style="text-align:left">' + esc(cfg.hoursNote) + '</p>' : '')
+    + '<div class="box"><h2>Format</h2><ul class="rules" style="list-style:disc">' + fmt.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'
+    + '<div class="qual' + (levels.length === 1 ? ' one' : '') + '">' + levels.map(l => '<div class="box"><h2>' + esc(l) + ' can join if</h2><ul class="rules" style="list-style:disc">' + QUAL[l].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '</div>'
+    + '<p class="fine" style="text-align:left">Both partners must meet the qualifications.' + (levels.length > 1 ? ' Playing up a level is always allowed.' : '') + solo + ' False information means disqualification and forfeited prizes.</p>';
+}
+
+const prizeTxt = p => (p.cash ? peso(p.cash) : '') + (p.cash && p.h ? ' + ' : '') + (p.h ? p.h + ' court hrs' : '');
+
+/* Results tab: the podium with photos, the other semifinalist, a thank-you and the day's photos.
+   Each photo is two files in rally/: name-s.jpg (half size) and name.jpg, made by tools/site/rally_photos.py */
+function rImg(src, alt, sizes, w, h, eager) {
+  const b = esc(ASSET + src);
+  return '<img src="' + b + '-s.jpg" srcset="' + b + '-s.jpg ' + (w / 2) + 'w, ' + b + '.jpg ' + w + 'w" sizes="' + sizes + '" width="' + w + '" height="' + h + '" alt="' + esc(alt || '') + '"'
+    + (eager ? '' : ' loading="lazy"') + ' decoding="async">';
+}
+function vTResults(m) {
+  const cfg = T.config, labels = ['Champions', '2nd place', '3rd place'];
+  const cats = cfg.cats.map(c => {
+    const pod = (RES.podium[c.id] || []).slice(0, 3);
+    if (!pod.length) return '';
+    const lv = c.level === 'Novice' ? 'n' : 'b';
+    const cards = pod.map((id, i) => {
+      const ph = (RES.photos || {})[id] || {};
+      const img = ph.src ? rImg(ph.src, ph.alt, i ? '(min-width: 720px) 300px, 50vw' : '(min-width: 720px) 300px, 100vw', 960, 1200, i === 0) : '';
+      return '<article class="pc p' + (i + 1) + '"><div class="pph">' + img + '<span class="pbadge">' + (i === 0 ? I.trophy : '') + labels[i] + '</span></div>'
+        + '<div class="ptxt"><b>' + esc(tName(m, id) || 'To be confirmed') + '</b><span class="num">' + prizeTxt(prizeAt(c, i)) + '</span></div></article>';
+    }).join('');
+    const semis = ((RES.semis && RES.semis[c.id]) || []).map(id => tName(m, id)).filter(Boolean);
+    return '<section class="tblock"><div class="thead"><div><span class="lvl ' + lv + '">' + esc(c.level) + '</span><h2>' + esc(c.name) + '</h2></div><span>Final result</span></div>'
+      + '<div class="podg">' + cards + '</div>'
+      + (semis.length ? '<div class="semi"><span>Also in the semifinals</span><b>' + esc(semis.join(', ')) + '</b></div>' : '') + '</section>';
+  }).join('');
+  const gal = (RES.gallery || []).map(g => '<a href="' + esc(ASSET + g.src) + '.jpg" target="_blank" rel="noopener"' + (g.wide ? ' class="w"' : '') + ' aria-label="' + esc(g.alt || 'Photo') + ', full size">'
+    + rImg(g.src, g.alt, g.wide ? '(min-width: 720px) 460px, 100vw' : '(min-width: 720px) 230px, 50vw', g.wide ? 1600 : 800, 1000) + '</a>').join('');
+  return '<div class="res">' + cats
+    + (RES.thanks ? '<p class="thx">' + esc(RES.thanks) + '</p>' : '')
+    + (gal ? '<h3 class="ssub">Photos from the day</h3><div class="galw"><div class="gal">' + gal + '</div></div>' : '')
+    + (D.fb ? '<a class="ghost" href="' + esc(D.fb) + '" target="_blank" rel="noopener">More photos on our Facebook page</a>' : '') + '</div>';
+}
+
+/* Standings tab: the podium once the final is in, each pool's table and games, then the knockout */
+function vTStandings() {
+  const m = liveModel(), arm = S.clearArm && Date.now() - S.clearArm < 5000;
+  const tools = S.scorer
+    ? '<div class="scorer"><p><b>Scorer mode is on</b>Scores you type here are saved in this browser only, so keep using this laptop. Type a score and press Enter to jump to the next box.</p>'
+      + '<div class="stools"><button type="button" class="cta" data-act="present">' + I.screen + 'Present</button>'
+      + '<button type="button" class="ghost" data-act="scopy">' + esc(S.copiedScores || 'Copy scores') + '</button>'
+      + '<button type="button" class="ghost' + (arm ? ' warn' : '') + '" data-act="sclear">' + (arm ? 'Tap again to clear every score' : 'Clear all scores') + '</button>'
+      + '<button type="button" class="ghost" data-act="soff">Turn off scorer mode</button></div></div>'
+    : '<p class="hint">During the rally, live scores are shown on the screen at the court.</p>';
+  return tools + T.config.cats.map(c => {
+    const cid = c.id, lv = c.level === 'Novice' ? 'n' : 'b';
+    const head = '<div class="thead"><div><span class="lvl ' + lv + '">' + esc(c.level) + '</span><h2>' + esc(c.name) + '</h2></div>';
+    if (m.none[cid]) return '<section class="tblock">' + head + '</div><div class="emptyt">Standings show here once the pools are set.</div></section>';
+    const st = m.state[cid], np = st.tables.length, ko = st.list.filter(x => x.stage !== 'pool');
+    let html = '<section class="tblock">' + head + '<span>' + esc(stStatus(st)) + '</span></div>';
+    if (m.planned[cid] && regOpen()) html += '<p class="hint">These are the pools for now. The final draw is after registration closes on ' + esc(longDate(dnOf(T.config.regDeadline))) + '.</p>';
+    if (st.podium[1]) html += '<div class="podium">' + [1, 2, 3].map(k => '<div class="place p' + k + '"><span>' + ['1st', '2nd', '3rd'][k - 1] + '</span><b>' + esc(tName(m, st.podium[k]) || 'To be decided') + '</b><em class="num">' + prizeTxt(prizeAt(c, k - 1)) + '</em></div>').join('') + '</div>';
+    html += '<div class="spools">' + st.tables.map((_, p) => sPool(m, cid, p)).join('') + '</div>';
+    if (ko.length) html += '<h3 class="ssub">' + (np > 1 ? 'Semifinals and final' : 'Final') + '</h3><div class="sko">' + ko.map(x => sgCard(m, cid, x)).join('') + '</div>';
+    return html + '<p class="hint">' + esc(standRules(np)) + '</p></section>';
+  }).join('');
+}
+function sPool(m, cid, p) {
+  const st = m.state[cid], tb = st.tables[p], q = qualSet(st, p);
+  const rows = tb.rows.map((r, i) => {
+    const cls = q.has(r.id) ? 'q' : i === 0 && tb.played && !tb.complete ? 'lead' : '';
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(tName(m, r.id) || 'Team removed') + (q.has(r.id) ? '<i class="qt" title="' + esc(qWord(st)) + '">' + qTag(st) + '</i>' : '') + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + r.pf + '</td><td>' + signed(r.pf - r.pa) + '</td></tr>';
+  }).join('');
+  return '<div class="spool"><div class="sph"><h4>Pool ' + L(p) + '</h4><span class="num">' + tb.played + ' of ' + tb.total + ' played</span></div>'
+    + '<table class="stand st num"><thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>Pts</th><th>+/-</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    + '<div class="sgs">' + st.list.filter(x => x.stage === 'pool' && x.pool === p).map(x => sgCard(m, cid, x)).join('') + '</div></div>';
+}
+function sgCard(m, cid, x) {
+  const st = m.state[cid], t = st.res[x.id] || {}, s = st.sc[x.id], done = scoredT(s), v = sideVals(m, cid, x, t);
+  const edit = S.scorer && t.a && t.b, tie = edit && v.a != null && v.a === v.b;
+  const row = (side, i) => {
+    const id = t[side], win = done && (side === 'a' ? s.a > s.b : s.b > s.a);
+    return '<div class="sgr' + (win ? ' win' : '') + (id ? '' : ' tbd') + '"><span>' + esc(tName(m, id) || srcLabel(x.src && x.src[i])) + '</span>'
+      + (edit ? scoreBox('si', m, cid, x, t, side, v[side]) : '<b class="num">' + (done ? s[side] : '') + '</b>') + '</div>';
+  };
+  const lab = x.stage === 'pool' ? 'Game ' + m.num[cid][x.id] : stageLabel(x) + ' · to ' + (T.config.scoring[x.stage] || 11);
+  return '<div class="sg' + (x.stage === 'pool' ? '' : ' ko') + (done ? ' played' : '') + (tie ? ' tie' : '') + '"><span class="sgn">' + esc(lab) + '</span>' + row('a', 0) + row('b', 1)
+    + (tie ? '<span class="sgw">A game cannot end in a tie. Check the score.</span>' : '') + '</div>';
+}
+
+/* the projector board: one category, pools on both sides, champion, final, semifinals and bronze in the middle */
+const BMARK = '<svg viewBox="30 40 660 650" aria-hidden="true"><polygon points="178,505 542,505 620,660 100,660" fill="#028FD6"/><polygon points="150.3,560 569.7,560 586.8,594 133.2,594" fill="#AA442D"/><g fill="none" stroke="#F5F0EA" stroke-linecap="round" stroke-linejoin="round"><polyline points="60,662 360,70 660,662" stroke-width="46"/><line x1="360" y1="70" x2="360" y2="465" stroke-width="30"/><line x1="160" y1="465" x2="560" y2="465" stroke-width="38"/><polyline points="205,380 360,270 515,380" stroke-width="30"/></g></svg>';
+const CUP = '<svg viewBox="0 0 120 128" aria-hidden="true"><defs>'
+  + '<linearGradient id="bdg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A87410"/><stop offset=".3" stop-color="#F7CD4E"/><stop offset=".52" stop-color="#FFEFAE"/><stop offset=".74" stop-color="#E0A92A"/><stop offset="1" stop-color="#8C5E0A"/></linearGradient>'
+  + '<linearGradient id="bdh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE38A"/><stop offset="1" stop-color="#B8861A"/></linearGradient></defs>'
+  + '<path d="M30 20H15c-6 0-9 4-8 10 2 13 11 22 26 25M90 20h15c6 0 9 4 8 10-2 13-11 22-26 25" fill="none" stroke="url(#bdh)" stroke-width="6" stroke-linecap="round"/>'
+  + '<path d="M26 10h68v28c0 22-14 38-34 40C40 76 26 60 26 38z" fill="url(#bdg)"/>'
+  + '<ellipse cx="60" cy="10" rx="34" ry="4.5" fill="#FFF1B8"/><ellipse cx="60" cy="10.6" rx="30" ry="2.4" fill="#C8921C"/>'
+  + '<circle cx="60" cy="41" r="13" fill="#DDEB3F" stroke="#A3AF2A" stroke-width="1.5"/><g fill="#A3AF2A"><circle cx="60" cy="34" r="1.8"/><circle cx="66.5" cy="38.5" r="1.8"/><circle cx="64.5" cy="46" r="1.8"/><circle cx="55.5" cy="46" r="1.8"/><circle cx="53.5" cy="38.5" r="1.8"/><circle cx="60" cy="41" r="1.5"/></g>'
+  + '<path d="M54 78h12l-2 16h-8z" fill="url(#bdg)"/><path d="M44 94h32l3 8H41z" fill="url(#bdh)"/>'
+  + '<rect x="34" y="102" width="52" height="22" rx="3" fill="#0B1533" stroke="url(#bdh)" stroke-width="2"/><rect x="46" y="109" width="28" height="8" rx="1.5" fill="url(#bdg)"/></svg>';
+let boardIdle = false, idleT = 0;
+function vBoard() {
+  const m = liveModel(), cats = T.config.cats, ci = Math.min(S.bcat || 0, cats.length - 1), c = cats[ci], cid = c.id;
+  const day = T.config.days[Math.max(0, tDayOf(cid))], st = m.none[cid] ? null : m.state[cid];
+  const ctl = '<div class="bd-ctl">' + (cats.length > 1 ? cats.map((k, i) => '<button type="button" class="bd-btn' + (i === ci ? ' on' : '') + '" data-act="bcat" data-v="' + i + '">' + esc(k.level) + '</button>').join('') : '')
+    + (S.scorer && st ? '<button type="button" class="bd-btn" data-act="pedit" aria-pressed="' + !!S.pedit + '">Scores</button>' : '')
+    + '<button type="button" class="bd-btn" data-act="unpresent">Exit</button></div>';
+  const head = '<header class="bd-head"><div class="bd-brand">' + BMARK + '<div><span>ABRI KORTE</span><b>' + esc(T.config.title || T.config.name) + '</b></div></div>'
+    + '<div class="bd-title"><b>Live standings</b><span>' + esc((day ? shortIso(day.date) + ' · ' : '') + c.level + ' ' + c.name) + '</span></div>'
+    + '<div class="bd-meta"><span class="bd-live"><i></i>Live</span><span class="bd-clock num">' + tfmt(nowAbs()) + '</span>' + ctl + '</div></header>';
+  let main = '<main class="bd-main bd-empty"><p>The pools show here once they are set.</p></main>', foot = '';
+  if (st) {
+    const np = st.tables.length, half = Math.ceil(np / 2), idx = [...Array(np).keys()];
+    const side = ps => '<section class="bd-side">' + ps.map(p => bPool(m, cid, p)).join('') + '</section>';
+    main = '<main class="bd-main">' + side(idx.slice(0, half)) + bMid(m, c, st) + side(idx.slice(half)) + '</main>';
+    foot = '<footer class="bd-foot"><b>abrikorte.com</b><span>' + esc(scoringLine(st)) + '</span><span>Same wins: head to head, then +/−</span></footer>';
+  }
+  return '<div class="board' + (boardIdle ? ' idle' : '') + '" id="board" role="dialog" aria-modal="true" aria-label="Live standings">' + head + main + foot
+    + (S.pedit && S.scorer && st ? bDrawer(m, cid, st) : '') + '</div>';
+}
+function bPool(m, cid, p) {
+  const st = m.state[cid], tb = st.tables[p], q = qualSet(st, p);
+  return '<div class="bd-p"><div class="bd-ph"><b>Pool <em>' + L(p) + '</em></b><span class="num">' + tb.played + ' of ' + tb.total + ' games</span></div>'
+    + '<div class="bd-r bd-rh"><span>#</span><span>Team</span><span>W</span><span>L</span><span>Pts</span><span>+/−</span></div>'
+    + tb.rows.map((r, i) => {
+      const cls = q.has(r.id) ? ' q' : i === 0 && tb.played && !tb.complete ? ' lead' : '';
+      return '<div class="bd-r' + cls + '"><span class="rk">' + (i + 1) + '</span><span class="nm"><span>' + esc(tName(m, r.id) || 'Team removed') + '</span>' + (q.has(r.id) ? '<i class="bd-q">' + qTag(st) + '</i>' : '') + '</span>'
+        + '<span class="w">' + r.w + '</span><span>' + r.l + '</span><span>' + r.pf + '</span><span>' + signed(r.pf - r.pa) + '</span></div>';
+    }).join('') + '</div>';
+}
+function bMid(m, c, st) {
+  const cid = c.id, find = id => st.list.find(x => x.id === id), poolOf = {};
+  st.tables.forEach((t, p) => t.rows.forEach(r => { poolOf[r.id] = p; }));
+  const plate = (x, side) => {
+    const t = st.res[x.id] || {}, id = t[side], s = st.sc[x.id], done = scoredT(s), i = side === 'a' ? 0 : 1;
+    const win = done && (side === 'a' ? s.a > s.b : s.b > s.a), edit = S.scorer && t.a && t.b;
+    return '<div class="bd-pl' + (id ? '' : ' tbd') + (done ? (win ? ' win' : ' lose') : '') + '">' + (id && poolOf[id] != null && st.tables.length > 1 ? '<i class="bd-fr">' + L(poolOf[id]) + '</i>' : '')
+      + '<span class="nm">' + esc(tName(m, id) || srcLabel(x.src && x.src[i])) + '</span>'
+      + (edit ? scoreBox('ko', m, cid, x, t, side, sideVals(m, cid, x, t)[side]) : '<b class="sc num">' + (done ? s[side] : '') + '</b>') + '</div>';
+  };
+  const match = (x, cls, label) => '<div class="bd-m' + cls + '"><span class="bd-ml">' + label + '<small>to ' + (T.config.scoring[x.stage] || 11) + '</small></span>' + plate(x, 'a') + plate(x, 'b') + '</div>';
+  const f = find('f'), s1 = find('sf1'), s2 = find('sf2'), br = find('br'), champ = st.podium[1];
+  const cup = '<div class="bd-cup">' + CUP + '<b class="bd-champl">Champion</b><div class="bd-champ' + (champ ? '' : ' tbd') + '"><span>' + esc(champ ? tName(m, champ) : 'To be decided') + '</span></div>'
+    + '<span class="bd-prize num">' + esc(prizeTxt(prizeAt(c, 0)).replace('hrs', 'hours')) + '</span></div>';
+  const tree = (f ? match(f, ' bd-fin', 'Final') : '') + (s1 && s2 ? '<div class="bd-join" aria-hidden="true"></div><div class="bd-semis">' + match(s1, '', 'Semifinal 1') + match(s2, '', 'Semifinal 2') + '</div>' : '');
+  const bz = br ? '<div class="bd-bz"><span class="bd-ml">Bronze match<small>to ' + T.config.scoring.bronze + '</small></span><div class="bd-bzr">' + plate(br, 'a') + plate(br, 'b') + '</div></div>' : '';
+  return '<section class="bd-mid">' + cup + '<div class="bd-tree">' + tree + '</div>' + bz + bNext(m, cid, st) + '</section>';
+}
+function bNext(m, cid, st) {
+  const nx = upNext(st, 3);
+  if (!nx.length) return st.podium[1] ? '<div class="bd-next"><b>Final result</b><p>Congratulations to ' + esc(tName(m, st.podium[1])) + '!</p></div>' : '';
+  return '<div class="bd-next"><b>Up next</b>' + nx.map((x, i) => {
+    const t = st.res[x.id], v = sideVals(m, cid, x, t);
+    const mid = S.scorer ? '<span class="bd-sx">' + scoreBox('nx', m, cid, x, t, 'a', v.a) + '<i>:</i>' + scoreBox('nx', m, cid, x, t, 'b', v.b) + '</span>' : '<span class="vs">vs</span>';
+    return '<div class="bd-nx' + (i ? '' : ' first') + '"><span class="g">' + esc(x.stage === 'pool' ? 'G' + m.num[cid][x.id] + ' · Pool ' + L(x.pool) : stageLabel(x)) + '</span><span class="a">' + esc(tName(m, t.a)) + '</span>' + mid + '<span class="b">' + esc(tName(m, t.b)) + '</span></div>';
+  }).join('') + '</div>';
+}
+// every game with score boxes, for fixing a score without leaving the board
+function bDrawer(m, cid, st) {
+  const row = x => {
+    const t = st.res[x.id] || {}, ok = t.a && t.b, v = ok ? sideVals(m, cid, x, t) : null;
+    const nm = (side, i) => esc(tName(m, t[side]) || srcLabel(x.src && x.src[i]));
+    return '<div class="bd-dr"><span class="n">' + (x.stage === 'pool' ? 'G' + m.num[cid][x.id] : x.id.toUpperCase()) + '</span><span class="a">' + nm('a', 0) + '</span>'
+      + (ok ? scoreBox('dr', m, cid, x, t, 'a', v.a) + '<i>:</i>' + scoreBox('dr', m, cid, x, t, 'b', v.b) : '<span class="vs">vs</span>') + '<span class="b">' + nm('b', 1) + '</span></div>';
+  };
+  const cols = st.tables.map((_, p) => '<div class="bd-dc"><h5>Pool ' + L(p) + '</h5>' + st.list.filter(x => x.stage === 'pool' && x.pool === p).map(row).join('') + '</div>');
+  const ko = st.list.filter(x => x.stage !== 'pool');
+  if (ko.length) cols.push('<div class="bd-dc"><h5>Knockout</h5>' + ko.map(row).join('') + '</div>');
+  return '<div class="bd-drawer" role="dialog" aria-label="Enter scores"><div class="bd-dh"><b>Enter scores</b><span>Type a score, then press Enter to jump to the next box.</span><button type="button" class="bd-btn" data-act="pedit">Done</button></div><div class="bd-dg">' + cols.join('') + '</div></div>';
+}
+function enterPresent() {
+  S.present = true; S.pedit = false; S.presentY = window.scrollY; S.tab = 'tournament'; S.tsub = 'standings'; S.pick = null; S.fs = false;
+  const el = document.documentElement;
+  if (el.requestFullscreen && !document.fullscreenElement) { try { el.requestFullscreen().then(() => { S.fs = true; }, () => {}); } catch (e) { /* not allowed here */ } }
+  addr(false, 'present');
+  boardIdle = false; render(); wake();
+}
+function exitPresent() {
+  const fs = S.fs; S.present = false; S.pedit = false; S.fs = false;
+  if (fs && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  addr(false, 'standings');
+  render(); window.scrollTo(0, S.presentY || 0);
+}
+// the board's buttons and the pointer hide after a few still seconds, and come back when the mouse moves
+function wake() {
+  if (!S.present) return;
+  if (boardIdle) { boardIdle = false; const b = document.getElementById('board'); if (b) b.classList.remove('idle'); }
+  clearTimeout(idleT);
+  idleT = setTimeout(() => { boardIdle = true; const b = document.getElementById('board'); if (b) b.classList.add('idle'); }, 3000);
+}
+function copyScores() {
+  const text = JSON.stringify({ rally: T.config.days.map(d => d.date).join(','), scores: LIVE });
+  const done = ok => { S.copiedScores = ok ? 'Copied' : 'Copy did not work'; schedule(); setTimeout(() => { S.copiedScores = ''; schedule(); }, 2500); };
+  try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+}
+
+/* ---------- state ---------- */
+const S = { tab: 'book', tsub: 'schedule', tday: 0, week: 0, day: TODAY, pick: null, late: false, hours: 2, sport: 'Pickleball', paddles: 0, balls: 0, racquets: false, name: '', sent: false, copied: null,
+  scorer: false, present: false, pedit: false, bcat: 0, clearArm: 0, copiedScores: '' };
+try { const n = localStorage.getItem('ak-name'); if (n) S.name = n; } catch (e) { /* storage unavailable */ }
+// scorer mode: on with ?edit in the address, then remembered in this browser until it is turned off
+const EDIT = /[?&]edit(=|&|$)/.test(location.search);
+try { if (EDIT) localStorage.setItem(SKEY, '1'); S.scorer = localStorage.getItem(SKEY) === '1'; } catch (e) { S.scorer = EDIT; }
+const TABS = ['book', 'tournament', 'rates', 'info'];
+// On the website each tab has its own address (/book, /tournament, /rates, /info, with #standings or #present on the
+// tournament's), so a link can open any tab. Previews and local copies keep #book and so on.
+const PATHS = !!D.paths && /^https?:$/.test(location.protocol);
+const P0 = PATHS ? location.pathname.replace(/^\/+|\/+$/g, '') : '';
+// the address follows the tab; push adds a step to the browser's history, so Back returns to the tab before
+function addr(push, sub) {
+  const u = PATHS ? '/' + S.tab + location.search + (sub ? '#' + sub : '') : '#' + (sub || S.tab);
+  if (PATHS && D.titles && D.titles[S.tab]) document.title = D.titles[S.tab];
+  try {
+    if (u !== (PATHS ? location.pathname + location.search + location.hash : location.hash)) history[push ? 'pushState' : 'replaceState'](null, '', u);
+  } catch (e) { /* ignore */ }
+}
+if (T) { const i = T.config.days.findIndex(d => d.date >= isoOf(TODAY)); S.tday = i < 0 ? 0 : i; }
+// while sign-ups are open and nothing is drawn yet, the tournament tab opens on the prizes, entry and who can join
+if (T && regOpen() && T.config.cats.every(c => !(T.draws && T.draws[c.id] && T.draws[c.id].locked))) S.tsub = 'roster';
+const H0 = location.hash.slice(1);
+if (TABS.includes(H0)) S.tab = H0;
+else if (TABS.includes(P0)) S.tab = P0;
+if (PATHS && TABS.includes(H0)) addr(false);  // an old #rates link: show /rates instead
+// #standings opens the standings, #present the projector board (press F11 for full screen)
+// once results are posted, both open the results instead
+if (T && (H0 === 'standings' || H0 === 'present')) { S.tab = 'tournament'; S.tsub = RES ? 'results' : 'standings'; S.present = !RES && H0 === 'present'; }
+else if (T && S.scorer && !RES) S.tsub = 'standings';
+if (startsFor(TODAY).length === 0 && TODAY + 1 < W0 + 7 * WEEKS) S.day = TODAY + 1;
+S.week = Math.floor((mondayOf(S.day) - W0) / 7);
+
+/* ---------- icons ---------- */
+const MARK = '<span class="chipmark"><svg class="mark" viewBox="30 40 660 650" aria-hidden="true"><polygon points="178,505 542,505 620,660 100,660" fill="#028FD6"/><polygon points="150.3,560 569.7,560 586.8,594 133.2,594" fill="#AA442D"/><g fill="none" stroke="#1B242D" stroke-linecap="round" stroke-linejoin="round"><polyline points="60,662 360,70 660,662" stroke-width="46"/><line x1="360" y1="70" x2="360" y2="465" stroke-width="30"/><line x1="160" y1="465" x2="560" y2="465" stroke-width="38"/><polyline points="205,380 360,270 515,380" stroke-width="30"/></g></svg></span>';
+const I = {
+  sun: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>',
+  moon: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></svg>',
+  trophy: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>',
+  clock: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  left: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  right: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  down: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1" fill="currentColor"/><circle cx="12" cy="14.5" r="1" fill="currentColor"/></svg>',
+  tagic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.7 6.7a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.6"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M6 9.6V20h12V9.6"/><path d="M10 20v-5.2h4V20"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+  chat: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c-4.9 0-8.5 3.4-8.5 7.8 0 2.4 1.1 4.5 2.9 5.9v3.3l3.1-1.7c.8.2 1.6.3 2.5.3 4.9 0 8.5-3.4 8.5-7.8S16.9 3.5 12 3.5z"/><path d="M7.8 13l2.8-3 2.2 2 3.4-3.2"/></svg>',
+  check: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  screen: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></svg>'
+};
+
+/* ---------- views ---------- */
+const NAV = [['home', 'Home'], ['book', 'Book'], ['tournament', 'Tournament'], ['rates', 'Rates'], ['info', 'Court Info']];
+const navHref = k => k === 'home' ? (D.home || 'home/') : (PATHS ? '/' + k : '#' + k);
+const navLink = (k, inner) => '<a href="' + esc(navHref(k)) + '"' + (k === 'home' ? '' : ' data-act="tab" data-v="' + k + '"') + ' class="' + (S.tab === k ? 'on' : '') + '"' + (S.tab === k ? ' aria-current="page"' : '') + '>' + inner + '</a>';
+function topbar() {
+  return '<header class="top"><a class="brand" href="' + esc(D.home || 'home/') + '" title="Abri Korte home">' + MARK + '<div><b>ABRI KORTE</b><span>Pickleball and badminton · Consolacion</span></div></a>'
+    + '<nav class="toptabs" aria-label="Main">' + NAV.map(([k, l]) => navLink(k, l)).join('') + '</nav>'
+    + '<div class="topacts"><button type="button" class="themebtn" data-act="theme" aria-label="' + (isDark() ? 'Switch to light mode' : 'Switch to dark mode') + '" aria-pressed="' + isDark() + '">'
+    + '<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
+    + '<svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z"/></svg>'
+    + '</button></div></header>';
+}
+
+function weekLabel(w) {
+  const a = W0 + 7 * w, b = a + 6, da = dateOf(a), db = dateOf(b);
+  return da.getUTCMonth() === db.getUTCMonth() ? MO3[da.getUTCMonth()] + ' ' + da.getUTCDate() + ' to ' + db.getUTCDate() : MO3[da.getUTCMonth()] + ' ' + da.getUTCDate() + ' to ' + MO3[db.getUTCMonth()] + ' ' + db.getUTCDate();
+}
+
+function vBook() {
+  const ws = W0 + 7 * S.week;
+  const days = [...Array(7).keys()].map(i => ws + i);
+  const strip = days.map(dn => {
+    const past = dn < TODAY, sel = dn === S.day, today = dn === TODAY, d = dateOf(dn);
+    const pct = Math.round(loadOf(dn) * 100);
+    return '<button type="button" class="d' + (sel ? ' sel' : '') + (today ? ' today' : '') + '" data-act="day" data-dn="' + dn + '"' + (past ? ' disabled' : '') + ' aria-pressed="' + sel + '" aria-label="' + esc(longDate(dn)) + (today ? ', today' : '') + '">'
+      + '<span class="dw">' + WD3[d.getUTCDay()] + '</span><span class="dd num">' + d.getUTCDate() + '</span><span class="load" aria-hidden="true"><i style="width:' + pct + '%"></i></span></button>';
+  }).join('');
+  const left = openHoursLeft(S.day);
+  const list = bands(S.day) || '<div class="emptyt">Nothing left to book today. Pick another day above.</div>';
+  const promo = D.promo && promoOn(TODAY) ? '<div class="promo"><span class="chip gold">3+1 promo</span><span>Book 4 hours and the 4th hour is free</span></div>' : '';
+  const how = '<ol class="how"><li><b>1</b>Pick a day</li><li><b>2</b>Tap a start time</li><li><b>3</b>Send it on Messenger</li></ol>';
+  const away = S.day !== TODAY;
+  return '<section class="hero"><h1 class="lh">' + lockH('Book the court') + '</h1>' + how + promo + '</section>'
+    + '<div class="weekbar"><div class="weeknav"><button type="button" class="arrow" data-act="week" data-v="-1" aria-label="Previous week"' + (S.week <= 0 ? ' disabled' : '') + '>' + I.left + '</button><span class="wk"><b class="num">' + weekLabel(S.week) + '</b>' + (away ? '<button type="button" class="todaychip" data-act="today">Today</button>' : '') + '</span><button type="button" class="arrow" data-act="week" data-v="1" aria-label="Next week"' + (S.week >= WEEKS - 1 ? ' disabled' : '') + '>' + I.right + '</button></div>'
+    + '<div class="strip" id="strip">' + strip + '</div></div>'
+    + '<div class="dayhead"><h2>' + esc(longDate(S.day)) + '</h2><span class="num">' + (left ? left + (left === 1 ? ' open hour' : ' open hours') : 'Fully booked') + '</span></div>'
+    + '<div class="bands" id="list">' + list + '</div>'
+    + '<p class="foot">Times are Philippine time. Schedule from our booking sheet, updated ' + esc(D.updatedLabel) + '. We confirm every booking by message.</p>';
+}
+
+/* the hours of one day in rate bands: late night (folded away unless opened), day, then night.
+   The hour you picked is filled and the rest of your booking is outlined. */
+function bands(dn) {
+  const a = dn * DAY, r = rateSet(dn), cells = hourCells(dn);
+  if (!cells.length) return '';
+  const ds = a + D.rates.dayStart, de = a + D.rates.dayEnd;
+  const p = S.pick && Math.floor(S.pick.s / DAY) === dn ? S.pick : null, end = p ? p.s + S.hours * 60 : 0;
+  const cell = c => {
+    if (c.kind === 'event') return '<button type="button" class="evt" data-act="tab" data-v="tournament"><span class="tag">Tournament</span><b>' + esc(c.label) + '</b><span>' + tshort(c.s) + ' to ' + tshort(c.e) + ' · Court closed to bookings · See the schedule</span></button>';
+    const t = '<b class="num">' + tshort(c.s) + '</b>';
+    if (c.kind === 'taken') return '<span class="hr taken">' + t + '<span>Taken</span></span>';
+    const on = !!p && c.s === p.s, inr = !!p && c.s > p.s && c.s < end;
+    return '<button type="button" class="hr ' + c.rate + (on ? ' on' : '') + (inr ? ' inr' : '') + '" data-act="pick" data-s="' + c.s + '" aria-pressed="' + on + '" aria-label="Start at ' + tfmt(c.s) + ', ' + peso(r[c.rate]) + ' an hour">' + t + (on ? '<span>Start</span>' : '') + '</button>';
+  };
+  const grid = list => '<div class="hrs">' + list.map(cell).join('') + '</div>';
+  // "&#47;hr" shows as "per hour" with a slash. Googlebot treats a script string that starts with a slash as a
+  // link, so the old text sent it to a made-up page and Search Console reported a 404. Keep strings here from
+  // starting with a slash.
+  const head = (icon, name, price, from, to) => '<div class="bh"><span class="bt">' + icon + name + '<span class="rt num">' + peso(price) + '&#47;hr</span></span><span class="br num">' + tshort(from) + ' to ' + tshort(to) + '</span></div>';
+  const late = cells.filter(c => c.s < ds), day = cells.filter(c => c.s >= ds && c.s < de), night = cells.filter(c => c.s >= de);
+  let html = '';
+  if (late.length) {
+    const open = S.late || (!!p && p.s < ds), n = late.filter(c => c.kind === 'open').length;
+    html += '<section class="band late' + (open ? ' open' : '') + '"><button type="button" class="lateb" data-act="late" aria-expanded="' + open + '">' + I.moon
+      + '<span class="lt1">Late night<small class="num">' + tshort(late[0].s) + ' to ' + tshort(ds) + ', right after ' + WD[dow(dn - 1)] + ' night · ' + peso(r.night) + '&#47;hr</small></span>'
+      + '<span class="lt2">' + (open ? 'Hide' : n + ' open') + I.down + '</span></button>' + (open ? grid(late) : '') + '</section>';
+  }
+  if (day.length) html += '<section class="band">' + head(I.sun, 'Day', r.day, day[0].s, de) + grid(day) + '</section>';
+  if (night.length) html += '<section class="band">' + head(I.moon, 'Night', r.night, night[0].s, a + DAY) + grid(night)
+    + (night[night.length - 1].s + 60 > a + D.quiet.from ? '<p class="qn">Quiet hours start at ' + tshort(D.quiet.from) + '. Please keep it low.</p>' : '') + '</section>';
+  return html;
+}
+
+function messageText() {
+  const p = S.pick; if (!p) return '';
+  const h = S.hours, end = p.s + h * 60, q = quote(p.s, h, S.sport, S.paddles, S.balls);
+  const endDay = Math.floor((end - 1) / DAY) !== Math.floor(p.s / DAY) ? ' the next day' : '';
+  const lines = ['Hi Abri Korte! I would like to book the court.', '',
+    'Date: ' + longDate(Math.floor(p.s / DAY)) + ', ' + dateOf(Math.floor(p.s / DAY)).getUTCFullYear(),
+    'Time: ' + tfmt(p.s) + ' to ' + tfmt(end) + endDay + ' (' + h + (h === 1 ? ' hour' : ' hours') + ')',
+    'Sport: ' + S.sport];
+  if (S.sport === 'Pickleball' && (S.paddles || S.balls)) lines.push('Rentals: ' + [S.paddles ? S.paddles + (S.paddles === 1 ? ' paddle' : ' paddles') : '', S.balls ? S.balls + (S.balls === 1 ? ' ball' : ' balls') : ''].filter(Boolean).join(', '));
+  if (S.sport === 'Badminton' && S.racquets) lines.push('Rentals: badminton racquets, please');
+  if (S.name.trim()) lines.push('Name: ' + S.name.trim());
+  lines.push('Estimated total: ' + peso(q.total) + (q.free ? ' (3+1 promo, ' + q.free + (q.free === 1 ? ' free hour)' : ' free hours)') : ''));
+  lines.push('', 'Is this slot available?');
+  return lines.join('\n');
+}
+const messengerUrl = () => D.messenger + '?text=' + encodeURIComponent(messageText());
+
+function vPanel() {
+  const p = S.pick;
+  if (!p) {
+    const r = D.rates;
+    return '<div class="pscroll"><div class="panel-in"><div class="empty"><h2 style="font:600 18px/1.3 var(--font-brand)">Tap the hour you want to start</h2><p style="font-size:14px;color:var(--ink-2)">Pick a day, then tap an open hour. Choose how long you want to play, see the price, and send the booking to us on Messenger.</p>'
+      + '<div class="bill"><div class="l"><span>Mon to Fri, day</span><span class="num">' + peso(r.weekday.day) + '&#47;hr</span></div><div class="l"><span>Mon to Fri, night</span><span class="num">' + peso(r.weekday.night) + '&#47;hr</span></div><div class="l"><span>Sat and Sun, day</span><span class="num">' + peso(r.weekend.day) + '&#47;hr</span></div><div class="l"><span>Sat and Sun, night</span><span class="num">' + peso(r.weekend.night) + '&#47;hr</span></div></div>'
+      + '<p class="fine" style="text-align:left">Day rate runs ' + tfmt(r.dayStart) + ' to ' + tfmt(r.dayEnd) + '. Every other hour is night rate.</p></div></div></div>';
+  }
+  const dn = Math.floor(p.s / DAY);
+  if (S.sent) {
+    return '<div class="pscroll"><div class="panel-in"><div class="grab" aria-hidden="true"></div><div class="ph"><div class="done"><span class="ok">' + I.check + '</span><div><h2>Almost done</h2><p>Send the message in Messenger to book it.</p></div></div><button type="button" class="x" data-act="close" aria-label="Close">' + I.x + '</button></div>'
+      + '<p style="font-size:14px;color:var(--ink-2)">' + (S.copied === true ? 'We copied your booking details. If Messenger opens with an empty message, paste them in and send.' : 'Copy your booking details below, then paste them in Messenger and send.') + ' Your slot is held once we reply to confirm.</p>'
+      + '<div class="msg" id="msgbox" data-clarity-mask="true">' + esc(messageText()) + '</div>'
+      + '<button type="button" class="ghost" data-act="copy">Copy booking details</button>'
+      + '<a class="cta" href="' + esc(messengerUrl()) + '" target="_blank" rel="noopener" data-act="open-msgr">' + I.chat + 'Open Messenger again</a>'
+      + '<button type="button" class="ghost" data-act="reset">Book another time</button></div></div>';
+  }
+  const max = maxHours(p.s);
+  if (S.hours > max) S.hours = Math.max(1, max);
+  const h = S.hours, end = p.s + h * 60;
+  const q = quote(p.s, h, S.sport, S.paddles, S.balls);
+  const endsNext = Math.floor((end - 1) / DAY) !== dn;
+  /* how long: one button per length that fits before the next booking, with its end time.
+     With the 3+1 promo, the lengths that earn a free hour (4, 8) carry a badge */
+  const lens = [...Array(max).keys()].map(i => {
+    const n = i + 1, free = promoOn(dn) && n % D.promo.every === 0 ? n / D.promo.every : 0;
+    return '<button type="button" class="ln' + (n === h ? ' on' : '') + '" data-act="len" data-v="' + n + '" aria-pressed="' + (n === h) + '"><b class="num">' + hrsTxt(n * 60) + '</b><span class="num">to ' + tshort(p.s + n * 60) + '</span>' + (free ? '<i>' + free + ' free</i>' : '') + '</button>';
+  }).join('');
+  const nb = nextStart(p.s);
+  const limit = max < (D.maxHours || 8) && nb < Infinity ? '<span class="fine" style="text-align:left">The next booking starts at ' + tfmt(nb) + '.</span>' : '';
+  const lines = [];
+  if (q.dayH) lines.push(['Court, ' + q.dayH + (q.dayH === 1 ? ' day hr' : ' day hrs') + ' × ' + peso(q.r.day), peso(q.dayH * q.r.day)]);
+  if (q.nightH) lines.push(['Court, ' + q.nightH + (q.nightH === 1 ? ' night hr' : ' night hrs') + ' × ' + peso(q.r.night), peso(q.nightH * q.r.night)]);
+  if (q.free) lines.push(['3+1 promo, ' + q.free + (q.free === 1 ? ' free hr' : ' free hrs'), '−' + peso(q.freeVal), 'free']);
+  if (q.rp) lines.push(['Paddles, ' + S.paddles + ' × ' + h + ' hrs × ' + peso(D.rentals.paddle), peso(q.rp)]);
+  if (q.rb) lines.push(['Balls, ' + S.balls + ' × ' + h + ' hrs × ' + peso(D.rentals.ball), peso(q.rb)]);
+  const nudge = promoOn(dn) && h % D.promo.every === D.promo.every - 1 && h + 1 <= max
+    ? '<div class="nudge"><span>Add 1 more hour and it is free.</span><button type="button" data-act="hours" data-v="1">Add hour</button></div>' : '';
+  const rentals = S.sport === 'Pickleball'
+    ? '<div class="rent"><div class="row"><span>Paddles<small>' + peso(D.rentals.paddle) + ' each, per hour</small></span>' + stepper('paddles', S.paddles, 0, 8, S.paddles === 1 ? '1 paddle' : S.paddles + ' paddles') + '</div>'
+      + '<div class="row"><span>Balls<small>' + peso(D.rentals.ball) + ' each, per hour</small></span>' + stepper('balls', S.balls, 0, 4, S.balls === 1 ? '1 ball' : S.balls + ' balls') + '</div></div>'
+    : '<label class="switch" for="racq"><span>I need badminton racquets<small style="display:block;font-size:12px;color:var(--ink-3)">We will tell you the rental price when we confirm.</small></span><input type="checkbox" id="racq" data-act="racquets"' + (S.racquets ? ' checked' : '') + '></label>';
+  return '<div class="pscroll"><div class="panel-in"><div class="grab" aria-hidden="true"></div>'
+    + '<div class="ph"><div><h2>' + esc(shortDate(dn)) + '</h2><p class="pt num">' + tfmt(p.s) + ' to ' + tfmt(end) + (endsNext ? ' (' + WD3[dow(Math.floor(end / DAY))] + ')' : '') + '</p><p>' + (q.weekend ? 'Weekend rates' : 'Weekday rates') + '</p></div><button type="button" class="x" data-act="close" aria-label="Close">' + I.x + '</button></div>'
+    + '<div class="field"><span class="flabel">How long</span><div class="lens" role="group" aria-label="How long">' + lens + '</div>' + limit + '</div>'
+    + nudge
+    + '<div class="field"><span class="flabel">Sport</span><div class="seg" role="group" aria-label="Sport"><button type="button" data-act="sport" data-v="Pickleball" class="' + (S.sport === 'Pickleball' ? 'on' : '') + '" aria-pressed="' + (S.sport === 'Pickleball') + '">Pickleball</button><button type="button" data-act="sport" data-v="Badminton" class="' + (S.sport === 'Badminton' ? 'on' : '') + '" aria-pressed="' + (S.sport === 'Badminton') + '">Badminton</button></div></div>'
+    + '<div class="field"><span class="flabel">Rentals</span>' + rentals + '</div>'
+    + '<div class="field"><label for="name">Your name</label><input class="txt" id="name" data-bind="name" data-clarity-mask="true" autocomplete="name" placeholder="So we can find your booking" value="' + esc(S.name) + '"></div>'
+    + '<div class="field"><span class="flabel">Price</span><div class="bill" id="bill">' + lines.map(l => '<div class="l' + (l[2] ? ' ' + l[2] : '') + '"><span>' + l[0] + '</span><span class="num">' + l[1] + '</span></div>').join('') + '</div></div>'
+    + '<p class="fine">We reply on Messenger to confirm. Pay in cash at the court or by GCash.</p></div></div>'
+    + '<div class="pfoot"><div class="pfoot-in"><div class="sum"><span>' + esc(hrsTxt(h * 60)) + (q.free ? ', ' + q.free + ' free' : '') + '</span><b class="num" id="total">' + peso(q.total) + '</b></div>'
+    + '<a class="cta" id="cta" href="' + esc(messengerUrl()) + '" target="_blank" rel="noopener" data-act="send">' + I.chat + 'Book on Messenger</a></div></div>';
+}
+function stepper(key, v, lo, hi, label) {
+  return '<div class="stepper" role="group" aria-label="' + key + '"><button type="button" data-act="step" data-k="' + key + '" data-v="-1" aria-label="Less"' + (v <= lo ? ' disabled' : '') + '>−</button><output class="num" aria-live="polite">' + esc(label) + '</output><button type="button" data-act="step" data-k="' + key + '" data-v="1" aria-label="More"' + (v >= hi ? ' disabled' : '') + '>+</button></div>';
+}
+
+function vRates() {
+  const r = D.rates;
+  const ex = 'For example, 4 night hours on a weekend cost ' + peso(4 * r.weekend.night) + ', and you pay ' + peso(3 * r.weekend.night) + '.';
+  return '<div class="page"><h1 class="lh">' + lockH('Court rates') + '</h1>'
+    + '<div class="box"><h2>Court, per hour</h2><table class="ratecard"><thead><tr><th scope="col"></th><th scope="col">Day</th><th scope="col">Night</th></tr></thead><tbody>'
+    + '<tr><td>Mon to Fri</td><td class="num">' + peso(r.weekday.day) + '</td><td class="num">' + peso(r.weekday.night) + '</td></tr>'
+    + '<tr><td>Sat and Sun</td><td class="num">' + peso(r.weekend.day) + '</td><td class="num">' + peso(r.weekend.night) + '</td></tr></tbody></table>'
+    + '<p>Day rate runs ' + tfmt(r.dayStart) + ' to ' + tfmt(r.dayEnd) + '. Every other hour is night rate. A booking that runs past midnight keeps its start day\'s rates.</p></div>'
+    + (D.promo && promoOn(TODAY) ? '<div class="box" style="background:var(--gold-soft);border-color:transparent"><h2 style="color:var(--gold-ink)">3+1 promo</h2><p style="color:var(--gold-ink)">Every 4th court hour is free. Book 4 hours, pay for 3. ' + esc(ex) + '</p></div>' : '')
+    + '<div class="box"><h2>Rentals</h2><div><div class="pr"><span>Paddle</span><b class="num">' + peso(D.rentals.paddle) + ' per hour</b></div><div class="pr"><span>Pickleball</span><b class="num">' + peso(D.rentals.ball) + ' per hour</b></div><div class="pr"><span>Badminton racquets</span><b>Ask us</b></div></div></div>'
+    + '<div class="box"><h2>Drinks at the court</h2><div>' + D.drinks.map(x => '<div class="pr"><span>' + esc(x.name) + '</span><b class="num">' + peso(x.price) + '</b></div>').join('') + '</div></div>'
+    + '<button type="button" class="cta" data-act="tab" data-v="book">' + I.cal + 'See open times</button></div>';
+}
+
+function vInfo() {
+  return '<div class="page"><h1 class="lh">' + lockH('Court info') + '</h1>'
+    + '<div class="box"><h2>Abri Korte</h2><p>' + esc(D.address) + '</p><p>Covered court for pickleball and badminton, open 24 hours.</p><div class="links"><a class="ghost" href="' + esc(D.maps) + '" target="_blank" rel="noopener">Open in Google Maps</a><a class="ghost" href="' + esc(D.fb) + '" target="_blank" rel="noopener">Our Facebook page</a><a class="ghost" href="' + esc(D.home || 'home/') + '">About Abri Korte</a></div></div>'
+    + '<div class="quietbox"><b>Quiet hours, 10 PM to 5 AM</b><span>Please keep voices and music low. Our neighbors are sleeping.</span></div>'
+    + '<div class="box"><h2>House rules</h2><ol class="rules">' + D.rules.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></div>'
+    + '<p class="fine" style="text-align:left">This site uses Google Analytics and Microsoft Clarity, with cookies, to count visits and see how the pages are used, including the day and time you pick. Your name is never sent to them. It reaches us only in the message you send on Messenger.</p></div>';
+}
+
+function tabbar() {
+  const ic = { home: I.home, book: I.cal, tournament: I.trophy, rates: I.tagic, info: I.pin };
+  return '<nav class="tabbar" aria-label="Main">' + NAV.map(([k, l]) => navLink(k, ic[k] + '<span>' + l + '</span>')).join('') + '</nav>';
+}
+
+/* ---------- theme: light first, a toggle for dark, the same saved choice as the home page ---------- */
+const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+function themeColor() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', isDark() ? '#08131D' : '#016FA8'); }
+themeColor();
+
+/* ---------- render ---------- */
+let raf = 0;
+const schedule = () => { if (!raf) raf = requestAnimationFrame(render); };
+const isDesk = () => window.matchMedia('(min-width:960px)').matches;
+let restoring = false;
+function render() {
+  if (raf) cancelAnimationFrame(raf);
+  raf = 0;
+  const app = document.getElementById('app');
+  const a = document.activeElement, fid = a && a.id;
+  // a box being typed in keeps its cursor and selection across the redraw
+  const sel = a && a.tagName === 'INPUT' && a.type === 'text' ? [a.selectionStart, a.selectionEnd] : null;
+  const ps = document.querySelector('.pscroll'); const pst = ps ? ps.scrollTop : 0;
+  const board = S.present && !!T && !RES;
+  document.documentElement.classList.toggle('presenting', board);
+  if (board) {
+    app.innerHTML = vBoard();
+    document.getElementById('shade').classList.remove('on');
+    document.documentElement.classList.remove('lock');
+  } else {
+    const body = S.tab === 'book' ? vBook() : S.tab === 'tournament' ? vTour() : S.tab === 'rates' ? vRates() : vInfo();
+    const panelOpen = !!S.pick;
+    app.innerHTML = topbar() + '<div class="layout' + (S.tab === 'book' ? '' : ' one') + '"><main class="main">' + body + '</main>'
+      + (S.tab === 'book' ? '<aside class="panel' + (panelOpen ? ' open' : '') + (panelOpen && !S.sent ? ' has-foot' : '') + '" id="panel" aria-label="Your booking"' + (!panelOpen && !isDesk() ? ' aria-hidden="true"' : '') + '>' + vPanel() + '</aside>' : '') + '</div>' + tabbar();
+    document.getElementById('shade').classList.toggle('on', panelOpen && S.tab === 'book' && !isDesk());
+    document.documentElement.classList.toggle('lock', panelOpen && S.tab === 'book' && !isDesk());
+    const nps = document.querySelector('.pscroll'); if (nps && S.keepScroll) nps.scrollTop = pst; S.keepScroll = true;
+  }
+  if (fid) {
+    const el = document.getElementById(fid);
+    if (el && el !== document.activeElement) {
+      restoring = true;
+      try { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) el.setSelectionRange(sel[0], sel[1]); } catch (e) { /* ignore */ }
+      restoring = false;
+    }
+  }
+  fitPanel();
+}
+/* on desktop the docked panel always ends inside the window, so its total and button stay visible */
+function fitPanel() {
+  const p = document.getElementById('panel'); if (!p) return;
+  if (!isDesk()) { p.style.maxHeight = ''; return; }
+  const top = Math.max(16, p.getBoundingClientRect().top);
+  p.style.maxHeight = Math.max(360, window.innerHeight - top - 16) + 'px';
+}
+let fitRaf = 0;
+window.addEventListener('scroll', () => { if (!fitRaf) fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitPanel(); }); }, { passive: true });
+
+function pick(s) {
+  S.pick = { s }; S.keepScroll = false;
+  S.sent = false; S.copied = null;
+  const max = maxHours(s);
+  if (!S.hours || S.hours > max) S.hours = Math.min(2, max);
+  if (S.hours < 1) S.hours = 1;
+}
+function close() { S.pick = null; S.sent = false; S.copied = null; schedule(); }
+function copyMsg() {
+  const text = messageText();
+  try {
+    navigator.clipboard.writeText(text).then(() => { S.copied = true; schedule(); }, () => { S.copied = false; selectMsg(); schedule(); });
+  } catch (e) { S.copied = false; schedule(); }
+}
+function selectMsg() { setTimeout(() => { const box = document.getElementById('msgbox'); if (!box) return; const r = document.createRange(); r.selectNodeContents(box); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }, 60); }
+
+/* ---------- tracking: the booking funnel, through window.akTrack (src/track.js, live site only) ----------
+   select_day, select_time, select_length, add_rental, select_sport, then generate_lead on Book on Messenger, with the
+   slot and the price. The name box is never sent: only whether it was filled in. */
+const track = (n, p) => { try { if (typeof window.akTrack === 'function') window.akTrack(n, p || {}); } catch (e) { /* never break the page */ } };
+const tabName = () => S.tab === 'tournament' ? 'tournament:' + S.tsub : S.tab;
+function slotOf() {
+  const p = S.pick; if (!p) return {};
+  const dn = Math.floor(p.s / DAY), q = quote(p.s, S.hours, S.sport, S.paddles, S.balls);
+  return { booking_date: isoOf(dn), weekday: WD3[dow(dn)], start_time: tshort(p.s), rate_band: isDayHour(p.s) ? 'day' : 'night',
+    days_ahead: dn - TODAY, hours: S.hours, sport: S.sport, paddles: S.paddles, balls: S.balls, free_hours: q.free, value: q.total, currency: 'PHP' };
+}
+let namedOnce = false;
+
+// tracking, before the handler below changes anything: what was open when the panel closed
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'close') track('booking_close', Object.assign(slotOf(), { stage: S.sent ? 'sent' : S.pick ? 'details' : 'none' }));
+  if (act === 'reset') track('booking_restart', slotOf());
+}, true);
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'tab') { e.preventDefault(); S.tab = el.dataset.v; S.pick = null; S.sent = false; addr(true); window.scrollTo(0, 0); schedule(); return; }
+  if (act === 'today') { S.day = startsFor(TODAY).length || TODAY + 1 >= W0 + 7 * WEEKS ? TODAY : TODAY + 1; S.week = Math.floor((mondayOf(S.day) - W0) / 7); S.pick = null; schedule(); return; }
+  if (act === 'week') { const w = Math.max(0, Math.min(WEEKS - 1, S.week + Number(el.dataset.v))); if (w !== S.week) { S.week = w; const ws = W0 + 7 * w; S.day = Math.max(ws, TODAY); S.pick = null; schedule(); } return; }
+  if (act === 'day') { S.day = Number(el.dataset.dn); S.pick = null; schedule(); return; }
+  if (act === 'pick') { pick(Number(el.dataset.s)); schedule(); return; }
+  if (act === 'len') { S.hours = Math.max(1, Math.min(maxHours(S.pick.s), Number(el.dataset.v))); schedule(); return; }
+  if (act === 'late') { S.late = !S.late; schedule(); return; }
+  if (act === 'step') {
+    const k = el.dataset.k, d = Number(el.dataset.v);
+    if (k === 'hours') S.hours = Math.max(1, Math.min(maxHours(S.pick.s), S.hours + d));
+    if (k === 'paddles') S.paddles = Math.max(0, Math.min(8, S.paddles + d));
+    if (k === 'balls') S.balls = Math.max(0, Math.min(4, S.balls + d));
+    schedule(); return;
+  }
+  if (act === 'hours') { S.hours = Math.min(maxHours(S.pick.s), S.hours + Number(el.dataset.v)); schedule(); return; }
+  if (act === 'sport') { S.sport = el.dataset.v; schedule(); return; }
+  if (act === 'racquets') { S.racquets = el.checked; schedule(); return; }
+  if (act === 'send') { el.href = messengerUrl(); copyMsg(); S.sent = true; setTimeout(schedule, 80); return; }
+  if (act === 'copy') { copyMsg(); return; }
+  if (act === 'open-msgr') { el.href = messengerUrl(); return; }
+  if (act === 'reset') { S.sent = false; S.copied = null; S.pick = null; schedule(); return; }
+  if (act === 'tsub') { S.tsub = el.dataset.v; addr(false, S.tsub === 'standings' ? 'standings' : ''); schedule(); return; }
+  if (act === 'present') { enterPresent(); return; }
+  if (act === 'unpresent') { exitPresent(); return; }
+  if (act === 'pedit') { S.pedit = !S.pedit; schedule(); return; }
+  if (act === 'bcat') { S.bcat = Number(el.dataset.v); schedule(); return; }
+  if (act === 'scopy') { copyScores(); return; }
+  if (act === 'sclear') {
+    if (S.clearArm && Date.now() - S.clearArm < 5000) { LIVE = {}; saveLive(); S.clearArm = 0; }
+    else { S.clearArm = Date.now(); setTimeout(schedule, 5100); }
+    schedule(); return;
+  }
+  if (act === 'soff') { S.scorer = false; try { localStorage.removeItem(SKEY); } catch (err) { /* ignore */ } if (S.present) exitPresent(); else schedule(); return; }
+  if (act === 'tday') { S.tday = Number(el.dataset.v); schedule(); return; }
+  if (act === 'reg') { const c = tCat(el.dataset.cat); if (c) { try { navigator.clipboard.writeText(regText(c)).catch(() => {}); } catch (err) { /* ignore */ } } return; }
+  if (act === 'close') { close(); return; }
+  if (act === 'theme') { const n = isDark() ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', n); try { localStorage.setItem('abri-theme', n); } catch (err) { /* ignore */ } themeColor(); schedule(); return; }
+});
+// tracking, after the handler above: the state it just set
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'tab' || act === 'tsub') track('tab_view', { tab: tabName(), method: 'tap' });
+  else if (act === 'day' || act === 'today') track('select_day', { booking_date: isoOf(S.day), weekday: WD3[dow(S.day)], days_ahead: S.day - TODAY, open_hours: openHoursLeft(S.day), method: act });
+  else if (act === 'week') track('change_week', { week: S.week, method: 'arrow' });
+  else if (act === 'pick') track('select_time', slotOf());
+  else if (act === 'len' || act === 'hours' || (act === 'step' && el.dataset.k === 'hours')) track('select_length', Object.assign(slotOf(), { method: act === 'hours' ? 'add_hour' : act }));
+  else if (act === 'step') track('add_rental', Object.assign(slotOf(), { item: el.dataset.k, quantity: S[el.dataset.k] }));
+  else if (act === 'racquets') track('add_rental', Object.assign(slotOf(), { item: 'racquets', quantity: S.racquets ? 1 : 0 }));
+  else if (act === 'sport') track('select_sport', slotOf());
+  else if (act === 'send') track('generate_lead', Object.assign(slotOf(), { lead_type: 'booking', has_name: S.name.trim() ? 'yes' : 'no' }));
+  else if (act === 'copy') track('booking_copy', slotOf());
+  else if (act === 'open-msgr') track('messenger_reopen', slotOf());
+  else if (act === 'late') track('late_night_toggle', { state: S.late ? 'open' : 'closed' });
+  else if (act === 'reg') track('generate_lead', { lead_type: 'tournament', category: el.dataset.cat });
+  else if (act === 'present') track('tab_view', { tab: 'tournament:present', method: 'tap' });
+});
+const isScore = el => !!el && !!el.classList && el.classList.contains('si');
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (isScore(el)) { setScore(el); return; }
+  if (el.dataset.bind !== 'name') return;
+  if (!namedOnce) { namedOnce = true; track('name_field', { state: 'typed' }); }  // never the name itself
+  S.name = el.value.slice(0, 60);
+  try { localStorage.setItem('ak-name', S.name); } catch (err) { /* storage unavailable */ }
+  const cta = document.getElementById('cta'); if (cta) cta.href = messengerUrl();
+});
+// the standings redraw once a score box is left (Enter, Tab or a click elsewhere)
+document.addEventListener('change', e => { if (isScore(e.target)) schedule(); });
+// clicking into a score box selects its number, so typing replaces it
+let selBox = null;
+document.addEventListener('focusin', e => { const el = e.target; if (restoring || !isScore(el)) return; selBox = el; try { el.select(); } catch (err) { /* ignore */ } });
+document.addEventListener('mouseup', e => { if (selBox && e.target === selBox) e.preventDefault(); selBox = null; });
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if (e.key === 'Enter' && isScore(el)) {
+    e.preventDefault();
+    const all = [...document.querySelectorAll('input.si')], nx = all[all.indexOf(el) + 1];
+    if (nx) nx.focus(); else el.blur();
+    render();
+    // on the board, the last box of a stage hands over to the first empty box of what is up next
+    if (!nx && S.present) { const f = [...document.querySelectorAll('.bd-next input.si')].find(i => !i.value); if (f) f.focus(); }
+    return;
+  }
+  if (e.key !== 'Escape') return;
+  if (S.pedit) { S.pedit = false; schedule(); return; }
+  if (S.present) { exitPresent(); return; }
+  if (S.pick) close();
+});
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.present && S.fs) exitPresent(); });
+['mousemove', 'keydown', 'touchstart'].forEach(k => document.addEventListener(k, wake, { passive: true }));
+// another window of this browser changed the scores (a second window on the projector, say): redraw with them
+window.addEventListener('storage', e => {
+  if (e.key === LKEY) { loadLive(); if (!isScore(document.activeElement)) schedule(); }
+  else if (e.key === SKEY) { S.scorer = e.newValue === '1'; schedule(); }
+});
+window.addEventListener('hashchange', () => {
+  const t = location.hash.slice(1);
+  if (T && (t === 'standings' || t === 'present')) { S.tab = 'tournament'; S.tsub = RES ? 'results' : 'standings'; S.pick = null; if (t === 'present' && !RES) S.present = true; if (PATHS) addr(false, t); schedule(); track('tab_view', { tab: tabName(), method: 'link' }); return; }
+  if (TABS.includes(t) && t !== S.tab) { S.tab = t; S.pick = null; if (PATHS) addr(false); schedule(); track('tab_view', { tab: tabName(), method: 'link' }); }
+});
+// Back and Forward between tab addresses on the website (a #rates or #standings step goes to the listener above)
+window.addEventListener('popstate', () => {
+  if (!PATHS || location.hash) return;
+  const p = location.pathname.replace(/^\/+|\/+$/g, ''), t = TABS.includes(p) ? p : 'book';
+  if (t === S.tab) return;
+  S.tab = t; S.pick = null; S.sent = false;
+  if (D.titles && D.titles[t]) document.title = D.titles[t];
+  window.scrollTo(0, 0); schedule(); track('tab_view', { tab: tabName(), method: 'history' });
+});
+window.addEventListener('resize', () => schedule());
+
+/* swipe the week strip to change weeks */
+let tx = null, ty = null;
+document.addEventListener('touchstart', e => { if (!e.target.closest('#strip')) { tx = null; return; } tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchend', e => {
+  if (tx == null) return;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const w = Math.max(0, Math.min(WEEKS - 1, S.week + (dx < 0 ? 1 : -1)));
+  if (w !== S.week) { S.week = w; S.day = Math.max(W0 + 7 * w, TODAY); S.pick = null; schedule(); track('change_week', { week: w, method: 'swipe' }); }
+}, { passive: true });
+
+/* the schedule rolls forward on its own: re-check the clock every minute */
+setInterval(() => { if (!S.pick && !isScore(document.activeElement)) schedule(); }, 60000);
+render();
+if (S.present) wake();
+track('tab_view', { tab: S.present ? 'tournament:present' : tabName(), method: 'load' });
+})();
+</script>
+</body>
+</html>

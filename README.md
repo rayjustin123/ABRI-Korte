@@ -14,7 +14,7 @@ Players pick a day, see which hours are open or taken, get the price right away 
 
 The **Tournament** tab shows the Abri Korte Friendly Rally: Sunday, November 22, 2026, beginners only, one division of up to 16 teams, solo or pair sign-ups, ₱400 per player. Prizes are ₱5,000 + 5 court hours, ₱3,000 + 4 court hours, and ₱1,000 + 3 court hours. The tab shows the prizes, entry and who can join, a Register on Messenger button, the run of show, the roster, and the standings (each pool's wins, losses, points and point difference, who goes through to the semifinals, then the semifinals, bronze match and final). Its data comes from `src/tourney.json`. For the rally that file is edited by hand: the tournament app (`src/make_tourney.py` builds the file from its saved data) still holds the old Invitational setup. Only confirmed teams' names are published. No contacts, playing history, notes or payment details.
 
-Link straight to it with `#tournament` at the end of the site address (https://abrikorte.com/#tournament is the sign-up link on the rally post). `#book`, `#rates` and `#info` open the other tabs the same way, and `#standings` opens the standings.
+Link straight to it with https://abrikorte.com/tournament. Every tab has its own address: https://abrikorte.com/book, /tournament, /rates and /info, and /tournament#standings opens the standings. Each one has its own title and share preview, so a link posted on Facebook shows the right page. Old links such as https://abrikorte.com/#tournament (the sign-up link on the rally post) still open the right tab and switch to the new address.
 
 After the rally, `results` in `src/tourney.json` (podium team ids, the other semifinalist, photo names, a blurb, a thank-you and a gallery) switches the tab to Results and Roster: the podium with photos, the photos from the day, and the teams that signed up. `#standings` and `#present` then open the results too. The home page's tournament section shows the same podium instead of the sign-up (`<!--RESULTS-->` and `<!--SIGNUP-->` in `src/home/body.html`; `build_home.py` keeps one). The photos are in `rally/` at the site root, made with `tools/site/rally_photos.py`.
 
@@ -48,7 +48,7 @@ python3 src/home/build_home.py --site-out home
 
 2. For the tournament, refresh `src/tourney.json` with `src/make_tourney.py` from the tournament app's saved data.
 
-3. Rebuild the page:
+3. Rebuild the page (this writes `index.html` and the tab pages in `tabs/`):
 
    ```
    python3 src/build.py src/rows.txt --site . --url https://abrikorte.com/
@@ -79,6 +79,6 @@ Open the site once with `?internal` at the end of the address (https://abrikorte
 
 ## Deploy
 
-- **Vercel:** New Project, import this repo, Framework Preset "Other", no build command, output directory left as the root.
-- **GitHub Pages:** Settings, Pages, Deploy from a branch, `main`, `/ (root)`.
+- **Vercel:** New Project, import this repo, Framework Preset "Other", no build command, output directory left as the root. `vercel.json` serves the tab pages at /book, /tournament, /rates and /info.
+- **GitHub Pages:** Settings, Pages, Deploy from a branch, `main`, `/ (root)`. GitHub Pages ignores `vercel.json`, so there only the `#rates` style links work.
 - **Domain:** the site lives at https://abrikorte.com on Vercel, and www.abrikorte.com redirects to it. The domain's DNS (at Hostinger) has an A record for `@` and a CNAME for `www`, set to the values in the Vercel project's Domains settings.

@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/book", "destination": "/index.html" },
+    { "source": "/tournament", "destination": "/tabs/tournament.html" },
+    { "source": "/rates", "destination": "/tabs/rates.html" },
+    { "source": "/info", "destination": "/tabs/info.html" }
+  ]
+}

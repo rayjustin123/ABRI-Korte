@@ -1211,13 +1211,13 @@ function enterPresent() {
   S.present = true; S.pedit = false; S.presentY = window.scrollY; S.tab = 'tournament'; S.tsub = 'standings'; S.pick = null; S.fs = false;
   const el = document.documentElement;
   if (el.requestFullscreen && !document.fullscreenElement) { try { el.requestFullscreen().then(() => { S.fs = true; }, () => {}); } catch (e) { /* not allowed here */ } }
-  try { history.replaceState(null, '', '#present'); } catch (e) { /* ignore */ }
+  addr(false, 'present');
   boardIdle = false; render(); wake();
 }
 function exitPresent() {
   const fs = S.fs; S.present = false; S.pedit = false; S.fs = false;
   if (fs && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-  try { history.replaceState(null, '', '#standings'); } catch (e) { /* ignore */ }
+  addr(false, 'standings');
   render(); window.scrollTo(0, S.presentY || 0);
 }
 // the board's buttons and the pointer hide after a few still seconds, and come back when the mouse moves
@@ -1241,11 +1241,25 @@ try { const n = localStorage.getItem('ak-name'); if (n) S.name = n; } catch (e) 
 const EDIT = /[?&]edit(=|&|$)/.test(location.search);
 try { if (EDIT) localStorage.setItem(SKEY, '1'); S.scorer = localStorage.getItem(SKEY) === '1'; } catch (e) { S.scorer = EDIT; }
 const TABS = ['book', 'tournament', 'rates', 'info'];
+// On the website each tab has its own address (/book, /tournament, /rates, /info, with #standings or #present on the
+// tournament's), so a link can open any tab. Previews and local copies keep #book and so on.
+const PATHS = !!D.paths && /^https?:$/.test(location.protocol);
+const P0 = PATHS ? location.pathname.replace(/^\/+|\/+$/g, '') : '';
+// the address follows the tab; push adds a step to the browser's history, so Back returns to the tab before
+function addr(push, sub) {
+  const u = PATHS ? '/' + S.tab + location.search + (sub ? '#' + sub : '') : '#' + (sub || S.tab);
+  if (PATHS && D.titles && D.titles[S.tab]) document.title = D.titles[S.tab];
+  try {
+    if (u !== (PATHS ? location.pathname + location.search + location.hash : location.hash)) history[push ? 'pushState' : 'replaceState'](null, '', u);
+  } catch (e) { /* ignore */ }
+}
 if (T) { const i = T.config.days.findIndex(d => d.date >= isoOf(TODAY)); S.tday = i < 0 ? 0 : i; }
 // while sign-ups are open and nothing is drawn yet, the tournament tab opens on the prizes, entry and who can join
 if (T && regOpen() && T.config.cats.every(c => !(T.draws && T.draws[c.id] && T.draws[c.id].locked))) S.tsub = 'roster';
 const H0 = location.hash.slice(1);
 if (TABS.includes(H0)) S.tab = H0;
+else if (TABS.includes(P0)) S.tab = P0;
+if (PATHS && TABS.includes(H0)) addr(false);  // an old #rates link: show /rates instead
 // #standings opens the standings, #present the projector board (press F11 for full screen)
 // once results are posted, both open the results instead
 if (T && (H0 === 'standings' || H0 === 'present')) { S.tab = 'tournament'; S.tsub = RES ? 'results' : 'standings'; S.present = !RES && H0 === 'present'; }
@@ -1275,7 +1289,7 @@ const I = {
 
 /* ---------- views ---------- */
 const NAV = [['home', 'Home'], ['book', 'Book'], ['tournament', 'Tournament'], ['rates', 'Rates'], ['info', 'Court Info']];
-const navHref = k => k === 'home' ? (D.home || 'home/') : '#' + k;
+const navHref = k => k === 'home' ? (D.home || 'home/') : (PATHS ? '/' + k : '#' + k);
 const navLink = (k, inner) => '<a href="' + esc(navHref(k)) + '"' + (k === 'home' ? '' : ' data-act="tab" data-v="' + k + '"') + ' class="' + (S.tab === k ? 'on' : '') + '"' + (S.tab === k ? ' aria-current="page"' : '') + '>' + inner + '</a>';
 function topbar() {
   return '<header class="top"><a class="brand" href="' + esc(D.home || 'home/') + '" title="Abri Korte home">' + MARK + '<div><b>ABRI KORTE</b><span>Pickleball and badminton · Consolacion</span></div></a>'
@@ -1540,7 +1554,7 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act;
-  if (act === 'tab') { e.preventDefault(); S.tab = el.dataset.v; S.pick = null; S.sent = false; try { history.replaceState(null, '', '#' + S.tab); } catch (err) { /* ignore */ } window.scrollTo(0, 0); schedule(); return; }
+  if (act === 'tab') { e.preventDefault(); S.tab = el.dataset.v; S.pick = null; S.sent = false; addr(true); window.scrollTo(0, 0); schedule(); return; }
   if (act === 'today') { S.day = startsFor(TODAY).length || TODAY + 1 >= W0 + 7 * WEEKS ? TODAY : TODAY + 1; S.week = Math.floor((mondayOf(S.day) - W0) / 7); S.pick = null; schedule(); return; }
   if (act === 'week') { const w = Math.max(0, Math.min(WEEKS - 1, S.week + Number(el.dataset.v))); if (w !== S.week) { S.week = w; const ws = W0 + 7 * w; S.day = Math.max(ws, TODAY); S.pick = null; schedule(); } return; }
   if (act === 'day') { S.day = Number(el.dataset.dn); S.pick = null; schedule(); return; }
@@ -1561,7 +1575,7 @@ document.addEventListener('click', e => {
   if (act === 'copy') { copyMsg(); return; }
   if (act === 'open-msgr') { el.href = messengerUrl(); return; }
   if (act === 'reset') { S.sent = false; S.copied = null; S.pick = null; schedule(); return; }
-  if (act === 'tsub') { S.tsub = el.dataset.v; try { history.replaceState(null, '', S.tsub === 'standings' ? '#standings' : '#tournament'); } catch (err) { /* ignore */ } schedule(); return; }
+  if (act === 'tsub') { S.tsub = el.dataset.v; addr(false, S.tsub === 'standings' ? 'standings' : ''); schedule(); return; }
   if (act === 'present') { enterPresent(); return; }
   if (act === 'unpresent') { exitPresent(); return; }
   if (act === 'pedit') { S.pedit = !S.pedit; schedule(); return; }
@@ -1638,8 +1652,17 @@ window.addEventListener('storage', e => {
 });
 window.addEventListener('hashchange', () => {
   const t = location.hash.slice(1);
-  if (T && (t === 'standings' || t === 'present')) { S.tab = 'tournament'; S.tsub = RES ? 'results' : 'standings'; S.pick = null; if (t === 'present' && !RES) S.present = true; schedule(); track('tab_view', { tab: tabName(), method: 'link' }); return; }
-  if (TABS.includes(t) && t !== S.tab) { S.tab = t; S.pick = null; schedule(); track('tab_view', { tab: tabName(), method: 'link' }); }
+  if (T && (t === 'standings' || t === 'present')) { S.tab = 'tournament'; S.tsub = RES ? 'results' : 'standings'; S.pick = null; if (t === 'present' && !RES) S.present = true; if (PATHS) addr(false, t); schedule(); track('tab_view', { tab: tabName(), method: 'link' }); return; }
+  if (TABS.includes(t) && t !== S.tab) { S.tab = t; S.pick = null; if (PATHS) addr(false); schedule(); track('tab_view', { tab: tabName(), method: 'link' }); }
+});
+// Back and Forward between tab addresses on the website (a #rates or #standings step goes to the listener above)
+window.addEventListener('popstate', () => {
+  if (!PATHS || location.hash) return;
+  const p = location.pathname.replace(/^\/+|\/+$/g, ''), t = TABS.includes(p) ? p : 'book';
+  if (t === S.tab) return;
+  S.tab = t; S.pick = null; S.sent = false;
+  if (D.titles && D.titles[t]) document.title = D.titles[t];
+  window.scrollTo(0, 0); schedule(); track('tab_view', { tab: tabName(), method: 'history' });
 });
 window.addEventListener('resize', () => schedule());
 
