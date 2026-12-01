@@ -1353,13 +1353,16 @@ function bands(dn) {
     return '<button type="button" class="hr ' + c.rate + (on ? ' on' : '') + (inr ? ' inr' : '') + '" data-act="pick" data-s="' + c.s + '" aria-pressed="' + on + '" aria-label="Start at ' + tfmt(c.s) + ', ' + peso(r[c.rate]) + ' an hour">' + t + (on ? '<span>Start</span>' : '') + '</button>';
   };
   const grid = list => '<div class="hrs">' + list.map(cell).join('') + '</div>';
-  const head = (icon, name, price, from, to) => '<div class="bh"><span class="bt">' + icon + name + '<span class="rt num">' + peso(price) + '/hr</span></span><span class="br num">' + tshort(from) + ' to ' + tshort(to) + '</span></div>';
+  // "&#47;hr" shows as "per hour" with a slash. Googlebot treats a script string that starts with a slash as a
+  // link, so the old text sent it to a made-up page and Search Console reported a 404. Keep strings here from
+  // starting with a slash.
+  const head = (icon, name, price, from, to) => '<div class="bh"><span class="bt">' + icon + name + '<span class="rt num">' + peso(price) + '&#47;hr</span></span><span class="br num">' + tshort(from) + ' to ' + tshort(to) + '</span></div>';
   const late = cells.filter(c => c.s < ds), day = cells.filter(c => c.s >= ds && c.s < de), night = cells.filter(c => c.s >= de);
   let html = '';
   if (late.length) {
     const open = S.late || (!!p && p.s < ds), n = late.filter(c => c.kind === 'open').length;
     html += '<section class="band late' + (open ? ' open' : '') + '"><button type="button" class="lateb" data-act="late" aria-expanded="' + open + '">' + I.moon
-      + '<span class="lt1">Late night<small class="num">' + tshort(late[0].s) + ' to ' + tshort(ds) + ', right after ' + WD[dow(dn - 1)] + ' night · ' + peso(r.night) + '/hr</small></span>'
+      + '<span class="lt1">Late night<small class="num">' + tshort(late[0].s) + ' to ' + tshort(ds) + ', right after ' + WD[dow(dn - 1)] + ' night · ' + peso(r.night) + '&#47;hr</small></span>'
       + '<span class="lt2">' + (open ? 'Hide' : n + ' open') + I.down + '</span></button>' + (open ? grid(late) : '') + '</section>';
   }
   if (day.length) html += '<section class="band">' + head(I.sun, 'Day', r.day, day[0].s, de) + grid(day) + '</section>';
@@ -1390,7 +1393,7 @@ function vPanel() {
   if (!p) {
     const r = D.rates;
     return '<div class="pscroll"><div class="panel-in"><div class="empty"><h2 style="font:600 18px/1.3 var(--font-brand)">Tap the hour you want to start</h2><p style="font-size:14px;color:var(--ink-2)">Pick a day, then tap an open hour. Choose how long you want to play, see the price, and send the booking to us on Messenger.</p>'
-      + '<div class="bill"><div class="l"><span>Mon to Fri, day</span><span class="num">' + peso(r.weekday.day) + '/hr</span></div><div class="l"><span>Mon to Fri, night</span><span class="num">' + peso(r.weekday.night) + '/hr</span></div><div class="l"><span>Sat and Sun, day</span><span class="num">' + peso(r.weekend.day) + '/hr</span></div><div class="l"><span>Sat and Sun, night</span><span class="num">' + peso(r.weekend.night) + '/hr</span></div></div>'
+      + '<div class="bill"><div class="l"><span>Mon to Fri, day</span><span class="num">' + peso(r.weekday.day) + '&#47;hr</span></div><div class="l"><span>Mon to Fri, night</span><span class="num">' + peso(r.weekday.night) + '&#47;hr</span></div><div class="l"><span>Sat and Sun, day</span><span class="num">' + peso(r.weekend.day) + '&#47;hr</span></div><div class="l"><span>Sat and Sun, night</span><span class="num">' + peso(r.weekend.night) + '&#47;hr</span></div></div>'
       + '<p class="fine" style="text-align:left">Day rate runs ' + tfmt(r.dayStart) + ' to ' + tfmt(r.dayEnd) + '. Every other hour is night rate.</p></div></div></div>';
   }
   const dn = Math.floor(p.s / DAY);
