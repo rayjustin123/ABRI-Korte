@@ -23,7 +23,10 @@ ADDRESS = {
     "addressCountry": "PH",
 }
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-# Google Analytics: account "Abri Korte", property "abrikorte.com", web stream https://abrikorte.com
+# Google Analytics: account "Abri Korte", property "abrikorte.com", web stream https://abrikorte.com.
+# Google upgraded this tag to a Tag Manager container of its own (GTM-MMDLW34Q, under the stream's Configure tag
+# settings): it sends the page view by itself and ignores on-page config parameters. gtag.js is loaded with
+# l=gaLayer so its commands stay out of the dataLayer that GTM_ID reads (see src/track.js).
 GA_ID = "G-QF5734CMTE"
 # Google Tag Manager: account "Abri Korte", web container "abrikorte.com". It loads Microsoft Clarity
 # (tag "Microsoft Clarity", project "Abri Korte", id zm8t6j0ra3). Google Analytics stays in the page code, so the
@@ -41,7 +44,7 @@ def analytics(page):
             "var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;"
             "j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);"
             "})(window,document,'script','dataLayer','%s');</script>\n" % GTM_ID
-            + '<script async src="https://www.googletagmanager.com/gtag/js?id=%s"></script>\n' % GA_ID
+            + '<script async src="https://www.googletagmanager.com/gtag/js?id=%s&amp;l=gaLayer"></script>\n' % GA_ID
             + "<script>window.AK={ga:'%s',page:'%s'};\n%s</script>" % (GA_ID, page, track.strip()))
 
 

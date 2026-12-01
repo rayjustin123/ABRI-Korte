@@ -2,7 +2,7 @@
    window.AK = {ga: <Measurement ID>, page: 'booking' | 'home'}.
 
    akTrack(name, params) sends one event to three places:
-   - Google Analytics 4, through gtag (property "abrikorte.com")
+   - Google Analytics 4, through gtag on its own queue, gaLayer (property "abrikorte.com")
    - Google Tag Manager, as dataLayer event "ak_<name>" with the params under "ak" (for triggers you build there)
    - Microsoft Clarity, which the Tag Manager container loads: a custom event for the key moments, so recordings
      can be filtered by them
@@ -12,11 +12,15 @@
    adds its own funnel events (src/template.html). Nothing typed into the page is ever read or sent.
 
    ?internal in the address marks this browser's visits as internal traffic (traffic_type=internal), and so does
-   scorer mode; ?internal=0 undoes it. ?debug shows this tab's events in Analytics DebugView; ?debug=0 stops it. */
+   scorer mode; ?internal=0 undoes it. ?debug shows this tab's tracker events in Analytics DebugView and logs them
+   to the console; ?debug=0 stops it. Page views and Analytics' own events reach DebugView only through Tag Assistant. */
 (() => {
   'use strict';
   const w = window, d = document, AK = w.AK || {}, dl = w.dataLayer = w.dataLayer || [];
-  const gtag = w.gtag = w.gtag || function () { dl.push(arguments); };
+  // gtag gets its own queue (gtag.js is loaded with &l=gaLayer), so Tag Manager's dataLayer carries only the ak_*
+  // events and Tag Manager never loads a second copy of the Analytics tag for the gtag commands it would see
+  const gl = w.gaLayer = w.gaLayer || [];
+  const gtag = w.gtag = function () { gl.push(arguments); };
   const store = (s, k, v) => {
     try {
       const o = w[s];
@@ -33,14 +37,18 @@
   const debug = store('sessionStorage', 'ak-debug') === '1';
   const theme = () => d.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 
-  /* ---------- Google Analytics ---------- */
+  /* ---------- Google Analytics ----------
+     The Analytics tag is now a Tag Manager container of its own (GTM-MMDLW34Q): it sends the page view by itself as
+     soon as gtag('js') runs and ignores the parameters of on-page config commands. Only what is set before 'js'
+     reaches that page view, and only fields Analytics knows (traffic_type, user_properties): custom keys and
+     debug_mode in set or config are dropped. So traffic_type and the theme are set first, and page_type and
+     debug_mode ride on every event this tracker sends (base, in track()). */
   const base = { page_type: AK.page || 'page' };
-  if (internal) base.traffic_type = 'internal';
   if (debug) base.debug_mode = true;  // only ever true: sending debug_mode false still turns debugging on
-  gtag('js', new Date());
-  gtag('set', base);
+  if (internal) gtag('set', { traffic_type: 'internal' });
   gtag('set', 'user_properties', { theme: theme() });
-  gtag('config', AK.ga, base);
+  gtag('js', new Date());
+  gtag('config', AK.ga, base);  // kept as the standard snippet has it, in case the tag goes back to reading it
 
   /* ---------- Clarity: it arrives through Tag Manager, so early calls wait in a queue ---------- */
   const cq = [];
@@ -69,7 +77,7 @@
   let marks = {};
   const track = (name, params) => {
     const p = clean(params);
-    try { gtag('event', name, p); } catch (e) { /* never break the page */ }
+    try { gtag('event', name, Object.assign({}, base, p)); } catch (e) { /* never break the page */ }
     try { dl.push({ ak: null }); dl.push({ event: 'ak_' + name, ak: p }); } catch (e) { /* ignore */ }
     if (CLARITY[name]) clarity('event', name);
     if (name === 'generate_lead') clarity('upgrade', 'lead');
@@ -186,11 +194,11 @@
   });
   observe('event', en => { if (en.interactionId && en.duration > (vit.INP || 0)) vit.INP = en.duration; }, { durationThreshold: 40 });
   try { const nav = performance.getEntriesByType('navigation')[0]; if (nav && nav.responseStart > 0) vit.TTFB = nav.responseStart; } catch (e) { /* ignore */ }
-  let sent = false;
+  const done = {};  // each metric once, at the first hide after it is known (a tab opened in the background paints later)
   const vitals = () => {
-    if (sent) return;
-    sent = true;
     Object.keys(vit).forEach(n => {
+      if (done[n]) return;
+      done[n] = 1;
       const v = vit[n];
       track('web_vital', { metric_name: n, metric_value: n === 'CLS' ? Math.round(v * 1000) / 1000 : Math.round(v), metric_rating: rating(n, v) });
     });
