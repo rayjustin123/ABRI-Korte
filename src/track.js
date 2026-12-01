@@ -183,8 +183,11 @@
   const observe = (type, cb, more) => {
     try { new PerformanceObserver(l => l.getEntries().forEach(cb)).observe(Object.assign({ type, buffered: true }, more || {})); } catch (e) { /* not supported */ }
   };
-  observe('largest-contentful-paint', en => { vit.LCP = en.startTime; });
-  observe('paint', en => { if (en.name === 'first-contentful-paint') vit.FCP = en.startTime; });
+  // paints after the page was first hidden (a tab opened in the background) are not load times: leave them out
+  let firstHidden = d.visibilityState === 'hidden' ? 0 : Infinity;
+  d.addEventListener('visibilitychange', () => { if (d.visibilityState === 'hidden') firstHidden = Math.min(firstHidden, performance.now()); }, true);
+  observe('largest-contentful-paint', en => { if (en.startTime < firstHidden) vit.LCP = en.startTime; });
+  observe('paint', en => { if (en.name === 'first-contentful-paint' && en.startTime < firstHidden) vit.FCP = en.startTime; });
   let win = 0, first = 0, last = 0;
   observe('layout-shift', en => {
     if (en.hadRecentInput) return;
@@ -194,7 +197,7 @@
   });
   observe('event', en => { if (en.interactionId && en.duration > (vit.INP || 0)) vit.INP = en.duration; }, { durationThreshold: 40 });
   try { const nav = performance.getEntriesByType('navigation')[0]; if (nav && nav.responseStart > 0) vit.TTFB = nav.responseStart; } catch (e) { /* ignore */ }
-  const done = {};  // each metric once, at the first hide after it is known (a tab opened in the background paints later)
+  const done = {};  // each metric once, at the first hide after it is known
   const vitals = () => {
     Object.keys(vit).forEach(n => {
       if (done[n]) return;
