@@ -159,6 +159,7 @@ def page(site, photo, depth):
     head = "\n".join([
         '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
+        seo.analytics(),
         '<title>Abri Korte | Pickleball and badminton court in Consolacion, Cebu</title>',
         '<meta name="description" content="%s">' % html.escape(DESC_AFTER if res else DESC, quote=True),
         '<meta name="theme-color" content="#016FA8">',

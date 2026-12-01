@@ -46,6 +46,8 @@ def main():
             ctx.grant_permissions(["clipboard-read", "clipboard-write"])
             ctx.route("**/m.me/**", lambda r: r.abort())
             ctx.route("**/fonts.googleapis.com/**", lambda r: r.abort())
+            ctx.route("**/*googletagmanager.com/**", lambda r: r.abort())   # no test visits in Analytics
+            ctx.route("**/*google-analytics.com/**", lambda r: r.abort())
             pg = ctx.new_page()
             pg.on("pageerror", lambda e, name=name: errs.append(name + ": " + str(e)))
             pg.goto("file://" + path)

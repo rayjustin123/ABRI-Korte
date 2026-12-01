@@ -134,7 +134,8 @@ def standalone(frag, url, tourney=None):
         head = head.replace("<title>Abri Korte Booking</title>", "<title>" + TITLE + "</title>", 1)
     return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
-            '<style>' + RESET + '</style>\n' + head.replace("<title>", "\n".join(meta) + "\n<title>", 1)
+            + (seo.analytics() + '\n' if base else '')
+            + '<style>' + RESET + '</style>\n' + head.replace("<title>", "\n".join(meta) + "\n<title>", 1)
             + '</head>\n<body>\n' + body + '</body>\n</html>\n')
 
 

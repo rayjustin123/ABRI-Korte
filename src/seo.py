@@ -1,9 +1,10 @@
-"""Search engine pieces shared by both pages: structured data (JSON-LD) and the sitemap.
+"""Search engine pieces shared by both pages: structured data (JSON-LD), the sitemap and Google Analytics.
 
 The booking page (src/build.py) and the home page (src/home/build_home.py) both put business() in their head,
 plus event() while a tournament is coming up, so Google can show the court and the tournament.
 write_sitemap() rewrites sitemap.xml at the site root with today's date whenever a page is rebuilt.
 robots.txt at the site root is a plain file that points crawlers to the sitemap.
+analytics() is the Google Analytics tag; only the live-site builds put it in the head.
 """
 import datetime as dt
 import json
@@ -21,6 +22,16 @@ ADDRESS = {
     "addressCountry": "PH",
 }
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+# Google Analytics: account "Abri Korte", property "abrikorte.com", web stream https://abrikorte.com
+GA_ID = "G-QF5734CMTE"
+
+
+def analytics():
+    """The Google Analytics tag (gtag.js). Enhanced measurement in the stream also counts taps on the
+    Messenger links as outbound clicks, so Book on Messenger shows up without extra code."""
+    return ('<script async src="https://www.googletagmanager.com/gtag/js?id=%s"></script>\n'
+            "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+            "gtag('js',new Date());gtag('config','%s');</script>" % (GA_ID, GA_ID))
 
 
 def business():

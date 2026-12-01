@@ -78,6 +78,8 @@ def route(r):
     if u.startswith("https://fonts.gstatic.com/local/"):
         pkg, fn = u.split("/local/")[1].split("/", 1)
         return r.fulfill(path=os.path.join(V, "@fontsource", pkg, "files", fn), content_type="font/woff2")
+    if "googletagmanager.com" in u or "google-analytics.com" in u:
+        return r.fulfill(body="", content_type="application/javascript")   # no test visits in Analytics
     if u.startswith("http://127.0.0.1") or u.startswith("data:") or u.startswith("file://"):
         return r.continue_()
     return r.abort()
