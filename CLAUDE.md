@@ -28,6 +28,7 @@ This repo is RJ's website for Abri Korte, one covered pickleball and badminton c
 - Keep the GCash number off public pages.
 - Captions for the court come in English and Bisaya. No emojis in tournament captions.
 - Commit as RJ Mendoza, push to `main`, then confirm the Vercel deploy before saying it is live.
+- The booking page and the reservation sheet must match at all times (RJ, December 8). When RJ gives a booking, add it to the sheet (Add bookings to the sheet) and then sync the site from the sheet (Sync the booking page with the sheet), in the same go. If the sheet can't be reached, put it on the site and say plainly that the sheet still needs it.
 
 ## Brand
 
@@ -47,7 +48,7 @@ This repo is RJ's website for Abri Korte, one covered pickleball and badminton c
 
 ### Add bookings to the sheet
 
-Only when RJ asks, with the details he gives. In Google Sheets through the browser: jump to the cell with the Name box, then for each cell press Return, type the value and press Return again, since typing only sticks in edit mode. Keep each batch of browser actions to 25 or fewer.
+Whenever RJ gives a booking, with the details he gives (a Messenger screenshot counts: the guest's name as Messenger shows it, the date and the hours). The sheet's file id is `1sn4SuXAv6BYnbOpJuzU6EMe5UUvZPCnwQEAodPCoEjI`. Its header is row 6 and bookings start at row 7, in any order: add a new booking on the first empty row after the last one (in the CSV, row index i is sheet row i + 6). Fill only the white cells: A Date (`2026-12-08`), D Start (`9:00 PM`), E End (`12:00 AM`), G Guest name, K Paddle hrs, L Ball hrs, N Water, O Pocari, P Extras, R Paid and T Status (`Confirmed`). The grey cells (month, day, hours, court fee, amount, balance, promo) fill themselves. Leave Paid empty unless RJ says it is paid. In Google Sheets through the browser: jump to the cell with the Name box, then for each cell press Return, type the value and press Return again, since typing only sticks in edit mode. Keep each batch of browser actions to 25 or fewer. Check the row through the CSV afterwards (date, times, hours, amount, status) without reading the names out.
 
 ### Refresh the tournament data
 
@@ -109,3 +110,4 @@ RJ wants everything on the site tracked; it is his practice site for analytics.
 - November 24: Nov 24 booked from 6 PM to 2 AM on the site (two bookings RJ gave in chat; not added to the sheet).
 - December 1: Google Analytics set up and Search Console linked. Google Search Console's one "Not found (404)" page was `/hr</span></div></div>`, a piece of the booking page script that Googlebot read as a link; script strings now write `&#47;hr` instead of `/hr`. The 3 "Page with redirect" entries there are the http and www addresses and are expected. The same day Tag Manager, Microsoft Clarity and `src/track.js` went on both pages, with the custom definitions in Analytics and the privacy lines on both pages. Checking the live hits showed page_type and debug_mode missing and the first page view not marked internal, because of the upgraded Analytics tag, so the tracker moved gtag to `gaLayer`, sets traffic_type before `gtag('js')` and adds page_type and debug_mode to each event.
 - December 2: each booking page tab got its own address (`/book`, `/tournament`, `/rates`, `/info`) instead of `/#book` and so on, as RJ asked. The tab pages have their own titles and share previews and are in the sitemap; old `#` links still open the right tab. The home page links to the new addresses.
+- December 8: a 9 PM to 12 AM booking for that night went on the site, then into the sheet (row 201), and the site was synced from the sheet, which added Saturday Jan 2 and Sunday Jan 3, 2027 (7 to 11 PM). RJ asked that the site and the sheet always match.
